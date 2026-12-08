@@ -23,8 +23,9 @@ class OutletProfile:
 PROFILES = {
     Stage.KIOSK: OutletProfile("Ларёк у метро", 30_000, 0, 1.0),
     Stage.SHOP: OutletProfile("Магазин у метро", 60_000, 50_000, 1.8),
+    # The second outlet, opened at the "chain" stage (outlet.kind == CHAIN).
+    Stage.CHAIN: OutletProfile("Магазин в спальном районе", 50_000, 50_000, 1.5),
 }
-SECOND_OUTLET = OutletProfile("Магазин в спальном районе", 50_000, 50_000, 1.5)
 SECOND_OUTLET_START_CASH = 1_000_000  # 10 000 ₽ moved from the main outlet as working money
 
 
@@ -86,7 +87,7 @@ def pay_upgrade(main: OutletState, goal: StageGoal) -> list[OpDraft]:
                 OperationType.TRANSFER,
                 Source.SYSTEM,
                 -SECOND_OUTLET_START_CASH,
-                f"Оборотные деньги для «{SECOND_OUTLET.name}»",
+                f"Оборотные деньги для «{PROFILES[Stage.CHAIN].name}»",
             )
         )
     return ops

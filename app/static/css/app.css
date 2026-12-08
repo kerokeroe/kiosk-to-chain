@@ -120,3 +120,11 @@ button { font: inherit; cursor: pointer; }
 .flash { padding: .5rem .75rem; border-radius: 6px; margin-bottom: .75rem; font-size: .9rem; }
 .flash-error { background: #fbe3e1; color: var(--neg); }
 .flash-ok { background: #e2f4e6; color: var(--pos); }
+.daybar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.daybar .pill { background: var(--card); border: 1px solid var(--line); }
+.daybar .pill.stage-kiosk { background: var(--kiosk); }
+.btn-big { font-size: 1.05rem; padding: .55rem 1.2rem; }
+.actions-grid .form { border-bottom: 1px dashed var(--line); padding-bottom: .5rem; }
+.actions-grid .form:last-child { border-bottom: 0; }
+.actions-grid select { max-width: 100%; }
+.htmx-request .btn, .htmx-request.btn { opacity: .6; }

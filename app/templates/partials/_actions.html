@@ -1,0 +1,35 @@
+{# Four core-loop forms. Each posts via htmx and swaps the whole game body. #}
+{% set targets %}
+  {% for outlet in game.outlets %}{% for item in outlet.stock_items %}{% set p = PRODUCTS[item.product_id] %}
+  <option value="{{ outlet.id }}:{{ p.id }}">{% if game.outlets|length > 1 %}{{ outlet.name }} — {% endif %}{{ p.emoji }} {{ p.name }} (закупка {{ p.unit_cost|rub }}, цена {{ item.sell_price|rub }})</option>
+  {% endfor %}{% endfor %}
+{% endset %}
+<div class="actions-grid">
+  <form class="form" hx-post="/actions/next-day" hx-target="#game-body" hx-swap="outerHTML">
+    <button class="btn btn-primary btn-big" type="submit">▶ Следующий день</button>
+    <span class="hint">Покупатели, аренда и зарплата, вечером — автозаказ по правилам.</span>
+  </form>
+
+  <form class="form" hx-post="/actions/buy" hx-target="#game-body" hx-swap="outerHTML">
+    <b>Закупка</b>
+    <select name="target" aria-label="Товар">{{ targets }}</select>
+    <input type="number" name="qty" min="1" value="10" required aria-label="Количество"> шт.
+    <button class="btn" type="submit">Купить</button>
+  </form>
+
+  <form class="form" hx-post="/actions/price" hx-target="#game-body" hx-swap="outerHTML">
+    <b>Цена</b>
+    <select name="target" aria-label="Товар">{{ targets }}</select>
+    <input type="text" inputmode="decimal" name="price" placeholder="55,00" required aria-label="Новая цена, ₽"> ₽
+    <button class="btn" type="submit">Изменить</button>
+  </form>
+
+  <form class="form" hx-post="/actions/withdraw" hx-target="#game-body" hx-swap="outerHTML">
+    <b>Вывод владельцу</b>
+    <select name="outlet" aria-label="Точка">
+      {% for o in game.outlets %}<option value="{{ o.id }}">{{ o.name }} ({{ o.cash|rub }})</option>{% endfor %}
+    </select>
+    <input type="text" inputmode="decimal" name="amount" placeholder="1000" required aria-label="Сумма, ₽"> ₽
+    <button class="btn" type="submit" title="Деньги уходят в «карман владельца». Это не расход магазина.">Вывести</button>
+  </form>
+</div>

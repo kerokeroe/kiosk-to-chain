@@ -1,0 +1,85 @@
+import re
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import sessionmaker
+
+from app.db import Base, make_engine
+from app.game.domain import EventKind, OperationType, Stage
+from app.models import Day, GameEvent, Operation
+from app.services import game_service, queries
+
+
+def first_outlet_id(client) -> int:
+    return int(re.search(r'value="(\d+):water"', client.get("/").text).group(1))
+
+
+def test_buy_then_next_day_updates_journal_and_screen(client):
+    oid = first_outlet_id(client)
+    r = client.post("/actions/buy", data={"target": f"{oid}:water", "qty": "20"})
+    assert r.status_code == 200 and "flash-ok" in r.text and "склад 0 → 20" in r.text
+
+    r = client.post("/actions/next-day")
+    assert "День 1 закрыт" in r.text and "День <b>2</b>" in r.text
+    assert "✅" in r.text and "❌" not in r.text  # reconciliation still matches
+
+
+def test_manual_buy_without_cash_is_rejected_with_a_clear_message(client):
+    oid = first_outlet_id(client)
+    r = client.post("/actions/buy", data={"target": f"{oid}:chips", "qty": "1000"})
+    assert "flash-error" in r.text and "Не хватает денег" in r.text
+    assert "Стартовый капитал" in client.get("/partials/operations").text
+    assert "Поставка" not in client.get("/partials/operations?type=delivery").text
+
+
+def test_price_and_withdraw_forms(client):
+    oid = first_outlet_id(client)
+    assert "→ 60 ₽" in client.post("/actions/price", data={"target": f"{oid}:water", "price": "60"}).text
+    assert "flash-error" in client.post("/actions/price", data={"target": f"{oid}:water", "price": "abc"}).text
+    r = client.post("/actions/withdraw", data={"outlet": str(oid), "amount": "1000,50"})
+    assert "Это не расход" in r.text
+    assert "flash-error" in client.post("/actions/withdraw", data={"outlet": str(oid), "amount": "999999"}).text
+
+
+def test_long_game_reaches_the_chain_and_the_books_always_match():
+    """Service level: 120 days with only the default automation rules."""
+    engine = make_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with sessionmaker(engine, expire_on_commit=False)() as session:
+        game = game_service.create_game(session, "test", seed=42)
+        game_service.buy_stock(session, game, game.outlets[0].id, "water", 20)
+        stages = []
+        for _ in range(120):
+            game_service.next_day(session, game)
+            stages.append(game.stage)
+            checks = queries.reconcile(session, game)
+            assert all(c.ok for c in checks), f"books don't match on day {game.current_day - 1}"
+
+        assert Stage.SHOP in stages and stages[-1] == Stage.CHAIN
+        assert len(game.outlets) == 2
+        # Transfers between own outlets add up to zero; upgrades were paid.
+        transfers = session.scalar(
+            select(func.sum(Operation.amount)).where(Operation.type == OperationType.TRANSFER)
+        )
+        assert transfers == 0
+        assert session.scalar(select(func.count()).where(Operation.type == OperationType.UPGRADE)) == 2
+        stage_events = session.scalars(select(GameEvent.message).where(GameEvent.kind == EventKind.STAGE)).all()
+        assert len(stage_events) == 2 and "🎉" in stage_events[0]
+        # One stored report per day, consistent with the KPI totals.
+        days = session.scalars(select(Day)).all()
+        assert len(days) == 120
+        k = queries.kpis(session, game)
+        assert sum(d.revenue for d in days) == k.revenue
+        assert sum(d.profit for d in days) == k.result
+
+
+def test_same_seed_same_game():
+    def play() -> list[int]:
+        engine = make_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with sessionmaker(engine, expire_on_commit=False)() as session:
+            game = game_service.create_game(session, "t", seed=7)
+            for _ in range(15):
+                game_service.next_day(session, game)
+            return list(session.scalars(select(Operation.amount).order_by(Operation.id)))
+
+    assert play() == play()

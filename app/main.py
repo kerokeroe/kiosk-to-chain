@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app import config, models  # noqa: F401  (models must be imported before create_all)
 from app.db import Base, make_engine
-from app.routers import pages, partials
+from app.routers import actions, pages, partials
 from app.services.game_service import ensure_demo_game
 
 
@@ -29,6 +29,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
     app.include_router(pages.router)
     app.include_router(partials.router)
+    app.include_router(actions.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

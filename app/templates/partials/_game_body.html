@@ -1,0 +1,81 @@
+<div id="game-body">
+<div class="daybar">
+  <span class="pill">{{ game.name }}</span>
+  <span class="pill">День <b>{{ game.current_day }}</b></span>
+  <span class="pill stage-{{ game.stage.value }}">{{ STAGE_LABELS[game.stage] }}</span>
+</div>
+
+{% if flash %}<div class="flash {{ 'flash-error' if flash_error else 'flash-ok' }}" role="status">{{ flash }}</div>{% endif %}
+
+<section class="stages" aria-label="Стадии развития">
+  {% for stage in STAGE_ORDER %}
+  <div class="stage {% if stage_index(stage) < stage_index(game.stage) %}done{% elif stage == game.stage %}current{% endif %}">
+    <div class="stage-name">{{ STAGE_LABELS[stage] }}</div>
+    <div class="stage-unlocks">{{ STAGE_UNLOCKS[stage] }}</div>
+    {% if upgrade.goal and stage == upgrade.goal.next_stage %}
+    <div class="stage-next" title="Переход происходит сам в конце дня, когда оба условия выполнены. Стоимость списывается из кассы как расход.">
+      Условия ⓘ: выручка за всё время ≥ {{ upgrade.goal.min_revenue|rub }} (сейчас {{ upgrade.revenue|rub }}),
+      касса ≥ {{ upgrade.goal.min_cash|rub }} (сейчас {{ upgrade.cash|rub }}).
+      Стоимость перехода {{ upgrade.goal.upgrade_cost|rub }}.
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+<div id="kpis">{% include "partials/_kpis.html" %}</div>
+
+<div class="layout">
+  <div class="col-main">
+    <section class="card">
+      <h2>Действия</h2>
+      {% include "partials/_actions.html" %}
+    </section>
+
+    <section class="card">
+      <h2>Точки</h2>
+      <div id="scene">{% include "partials/_scene.html" %}</div>
+    </section>
+
+    <section class="card">
+      <h2>Склад и цены</h2>
+      <form class="filters" hx-get="/partials/stock" hx-target="#stock-table" hx-trigger="input delay:300ms, change">
+        <input type="search" name="q" placeholder="Поиск товара…" aria-label="Поиск товара">
+        <select name="outlet" aria-label="Точка">
+          <option value="">Все точки</option>
+          {% for o in game.outlets %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+        </select>
+      </form>
+      <div id="stock-table">{% with rows = stock_rows %}{% include "partials/_stock.html" %}{% endwith %}</div>
+    </section>
+
+    <section class="card">
+      <h2>Журнал операций</h2>
+      <form id="ops-filters" class="filters" hx-get="/partials/operations" hx-target="#ops-table" hx-trigger="input delay:300ms, change">
+        <input type="search" name="q" placeholder="Товар или комментарий…" aria-label="Поиск по операциям">
+        <select name="type" aria-label="Тип операции">
+          <option value="">Все типы</option>
+          {% for t in OPERATION_TYPES %}<option value="{{ t.value }}">{{ OPERATION_LABELS[t] }}</option>{% endfor %}
+        </select>
+        <select name="outlet" aria-label="Точка">
+          <option value="">Все точки</option>
+          {% for o in game.outlets %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+        </select>
+      </form>
+      <div id="ops-table">{% include "partials/_operations.html" %}</div>
+    </section>
+  </div>
+
+  <aside class="col-side">
+    <section class="card">
+      <h2>Лента событий</h2>
+      <div id="events">{% include "partials/_events.html" %}</div>
+    </section>
+    <section class="card">
+      <h2>Сверка</h2>
+      <p class="hint">Касса и остатки, пересчитанные из журнала операций, должны совпасть с текущими.</p>
+      <div id="reconciliation">{% include "partials/_reconciliation.html" %}</div>
+    </section>
+  </aside>
+</div>
+</div>

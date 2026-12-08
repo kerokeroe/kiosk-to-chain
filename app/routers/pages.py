@@ -2,24 +2,33 @@
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
 
+from app.models import Game
 from app.routers.deps import GameDep, SessionDep
 from app.routers.partials import recent_events
 from app.services import queries
+from app.services.game_service import upgrade_status
 from app.web import templates
 
 router = APIRouter(default_response_class=HTMLResponse)
 
 
-@router.get("/")
-def game_screen(request: Request, session: SessionDep, game: GameDep):
-    context = {
+def game_context(session: Session, game: Game, flash: str = "", error: bool = False) -> dict:
+    """Everything the game body shows. Actions re-render the whole body with a flash message."""
+    return {
         "game": game,
         "kpis": queries.kpis(session, game),
+        "upgrade": upgrade_status(session, game),
         "stock_rows": queries.list_stock(game),
         "ops": queries.list_operations(session, game.id),
-        "filters": {"q": "", "type": "", "outlet": ""},
         "checks": queries.reconcile(session, game),
         "events": recent_events(session, game.id),
+        "flash": flash,
+        "flash_error": error,
     }
-    return templates.TemplateResponse(request, "game.html", context)
+
+
+@router.get("/")
+def game_screen(request: Request, session: SessionDep, game: GameDep):
+    return templates.TemplateResponse(request, "game.html", game_context(session, game))
