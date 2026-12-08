@@ -10,6 +10,31 @@ Deadline: submit by 2026-12-10 (time box 2 days). Goal: a working prototype the 
 - Deliver: repo link, screenshots (live link optional), README, readable AI chat history
   (dialog order, note missing parts). Strip keys and personal data.
 - Next stage may be a demo + questions about the code.
+- README also explains key code/design decisions; if a service is unavailable, ship sample data.
+
+## Case 5 specifics (from the case doc, 05_ОТ_ЛАРЬКА_ДО_СЕТИ.md)
+- Products, store cash, customers, purchases (deliveries) and sales.
+- Delivery: stock up, cash down. Sale: stock down, cash up. Can't sell what isn't in stock.
+- Not enough cash for an order: manual order is rejected with a clear message;
+  auto-order is cut to the affordable quantity (0 -> skipped) and the event feed says so.
+- Owner withdrawal: the player takes money out. Shown separately ("owner's pocket"),
+  is NOT an expense and never mixed with store cash. Totals must match the operations.
+- Store qty and prices of products and the operation history per store (outlet).
+- Each operation stores type, outlet, products, quantities, sums; the UI shows how it
+  changed stock and cash (before -> after).
+- Show revenue, expenses, stock, cash. Explain which expenses count and how the period result
+  is computed (README + tooltip).
+- Tables with search + filters for products and operations; reconciliation view
+  ("totals from the journal" vs "current cash/stock", must match).
+- Bulk operations: "simulate N days" generates a large flow of operations.
+- Player-configurable automation rule (e.g. order when stock is low). Show when it fired and what it changed.
+- Adaptation of one system from accumulated data; affects future actions only, never rewrites past
+  operations. Persist params + reset.
+- Progress survives a restart (SQLite). On startup with an empty DB, create a demo game with a fixed
+  seed (so a wiped Render disk still shows something).
+- Stages kiosk -> shop -> chain: show transition conditions and what each stage unlocks.
+- Visual: a game screen, not only tables (shop, customers, world elements). Highlight key numbers
+  and actions. Tables stay readable with many rows (pagination). Works on wide and narrow screens.
 
 ## Stack
 - Python + FastAPI, SQLite via SQLAlchemy 2.0 (`create_all()`, no Alembic), Jinja2 + htmx for the UI.
@@ -36,15 +61,22 @@ tests/unit/, tests/integration/
 
 ## Data model
 - Product catalog: constants in `app/game/catalog.py` (max ~5 products), not a table.
-- `Game`: id, name, stage (kiosk/shop/chain), current_day, cash, seed, created_at.
-- `Outlet`: id, game_id, kind, opened_day, rent_per_day. Second outlet opens at stage "chain".
+- `Game`: id, name, stage (kiosk/shop/chain), current_day, seed, owner_withdrawn (owner's pocket), created_at.
+- `Outlet`: id, game_id, name, kind, cash, opened_day, rent_per_day. Cash is per outlet.
+  Second outlet opens at stage "chain".
 - `StockItem`: outlet_id, product_id (catalog key), quantity, sell_price.
-- `Day`: game_id, day_number, revenue, purchases, expenses, write_offs, profit, cash_start, cash_end.
-- `Operation` (journal, append-only): game_id, day_id, outlet_id, product_id|null,
-  type (purchase/sale/write_off/expense/upgrade), quantity, unit_price, amount (signed), source (manual/auto).
-  Invariant for tests: cash == start cash + sum(amount).
-- `AdaptationParams`: per outlet+product: forecast (level, alpha), safety_stock, auto_order_enabled,
-  manual-override weight. Initial values kept in code, so "reset" = restore them.
+- `Day`: game_id, day_number, customers, revenue, purchases, expenses, profit (stored for the report).
+- `Operation` (journal header, append-only): game_id, outlet_id, day_number,
+  type (delivery/sale/rent/salary/withdrawal/upgrade), source (manual/auto),
+  amount (signed cash change), cash_before, cash_after, note, created_at.
+- `OperationLine`: operation_id, product_id, quantity (signed stock change), unit_price,
+  amount, stock_before, stock_after. One delivery or receipt can hold several products.
+  Invariants for tests: cash == start cash + sum(amount) per outlet;
+  stock == sum(line.quantity) per outlet+product.
+- `GameEvent` (event feed): game_id, outlet_id, day_number, kind (automation/stage/warning/...), message.
+- `AdaptationParams`: per outlet+product: player rule (reorder_point, order_qty, enabled, adaptive),
+  forecast (level, alpha), safety_stock, manual-override weight.
+  Initial values kept in code, so "reset" = restore them.
 - `AdaptationLog` ("Why" panel): day_id, outlet_id, product_id, param, old_value, new_value,
   signal (stock-out / leftovers / forecast error / manual override), reason text.
 
