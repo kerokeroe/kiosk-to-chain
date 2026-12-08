@@ -35,7 +35,8 @@ button { font: inherit; cursor: pointer; }
 .container { max-width: 1400px; margin: 0 auto; padding: 1rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1rem; }
-@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.col-side { align-self: start; }
 
 /* Stages */
 .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1rem; }
@@ -137,3 +138,7 @@ button { font: inherit; cursor: pointer; }
 .rule-form { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; font-size: .85rem; }
 .rule-form input[type=number] { width: 4.2rem; padding: .15rem .3rem; border: 1px solid var(--line); border-radius: 4px; }
 .btn-small { padding: .15rem .5rem; font-size: .8rem; }
+.daybar .pill.stage-shop { background: var(--shop); color: #fff; }
+.daybar .pill.stage-chain { background: var(--chain); color: #fff; }
+.form select, .form input[type=text] { min-width: 0; max-width: 100%; }
+.actions-grid select { flex: 1 1 14rem; }
