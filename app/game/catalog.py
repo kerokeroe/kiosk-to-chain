@@ -22,7 +22,7 @@ class Product:
 PRODUCTS: tuple[Product, ...] = (
     Product("water", "Вода 0,5 л", "💧", 2500, 5000, 12, Stage.KIOSK, 8, 30),
     Product("bread", "Хлеб", "🍞", 3000, 5500, 10, Stage.KIOSK, 6, 20),
-    Product("chips", "Чипсы", "🥔", 6000, 11000, 6, Stage.KIOSK, 4, 15),
+    Product("chips", "Чипсы", "🥔", 6000, 11000, 6, Stage.KIOSK, 5, 15),
     Product("milk", "Молоко 1 л", "🥛", 7000, 11000, 9, Stage.SHOP, 6, 20),
     Product("coffee", "Кофе с собой", "☕", 4000, 15000, 7, Stage.SHOP, 5, 20),
 )
