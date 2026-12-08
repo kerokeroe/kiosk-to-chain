@@ -17,6 +17,7 @@ from math import ceil, floor
 
 from app.game import defaults
 from app.game.catalog import Product
+from app.game.simulation import GameError
 
 ALPHA_MIN, ALPHA_MAX, ALPHA_STEP = 0.1, 0.6, 0.05
 ERROR_HIGH, ERROR_LOW = 0.4, 0.15  # thresholds for the smoothed relative forecast error
@@ -27,6 +28,7 @@ STREAK_DAYS = 2  # a stock signal must repeat this many days in a row
 LEFTOVER_DAYS_OF_STOCK = 2.0  # "leftovers": at closing the shelf holds >= 2 days of forecast
 ERROR_MEMORY = 0.8  # smoothed error keeps 80% of the past: roughly the last 5 days count
 REORDER_DEADBAND = 1  # reorder point within 1 unit of the target: noise, not a signal
+MAX_REORDER_POINT, MAX_ORDER_QTY = 500, 1000  # sanity limits for what the player can type
 
 
 class Signal(StrEnum):
@@ -35,6 +37,7 @@ class Signal(StrEnum):
     FORECAST_ERROR = "forecast_error"
     FORECAST = "forecast"
     MANUAL_OVERRIDE = "manual_override"
+    MANUAL_SETTING = "manual_setting"
     RESET = "reset"
 
 
@@ -44,6 +47,7 @@ SIGNAL_LABELS = {
     Signal.FORECAST_ERROR: "ошибка прогноза",
     Signal.FORECAST: "прогноз спроса",
     Signal.MANUAL_OVERRIDE: "ручная закупка",
+    Signal.MANUAL_SETTING: "ручная настройка",
     Signal.RESET: "сброс",
 }
 
@@ -53,6 +57,7 @@ PARAM_LABELS = {
     "safety_stock": "страховой запас",
     "reorder_point": "порог автозаказа",
     "order_qty": "кол-во в автозаказе",
+    "rule_enabled": "автозаказ вкл/выкл",
 }
 
 
@@ -79,7 +84,7 @@ class DayFacts:
     lost: int  # wanted but the shelf was empty
     leftover: int  # on the shelf at closing, before the evening auto-order
     manual_qty: int = 0  # units the player bought by hand today
-    rule_enabled: bool = True  # the player's auto-order rule is on
+    rule_enabled: bool = True  # the player's auto-order rule is on (off: forecast only)
     manual_weight: float = defaults.INITIAL_OVERRIDE_WEIGHT
 
 
@@ -95,6 +100,8 @@ class Change:
     @property
     def reason(self) -> str:
         """E.g. "Вода: порог был 8 стал 10, 2 дня подряд был дефицит (...)"."""
+        if self.signal == Signal.MANUAL_SETTING:
+            return f"{self.product}: {self.why}"  # "Вода: игрок задал порог 10 (было 8)"
         if self.param == "alpha":
             was = f"alpha была {self.old:.2f} стала {self.new:.2f}"
         elif self.param == "order_qty":
@@ -236,13 +243,49 @@ def adapt_order_qty(p: AdaptParams, f: DayFacts) -> Result:
     return replace(p, order_qty=new), [Change(f.product, "order_qty", p.order_qty, new, Signal.MANUAL_OVERRIDE, why)]
 
 
+@dataclass(frozen=True)
+class ManualSetting:
+    """The player edited the auto-order rule of one product."""
+
+    product: str
+    enabled_before: bool
+    enabled: bool
+    reorder_point: int
+    order_qty: int
+
+
+def apply_manual_setting(p: AdaptParams, s: ManualSetting) -> Result:
+    """Signal: the player set the rule by hand. The typed values become the new base;
+    adaptation continues from them with the same limits. Unchanged values: no Change."""
+    if not MIN_REORDER_POINT <= s.reorder_point <= MAX_REORDER_POINT:
+        raise GameError(
+            f"Порог: от {MIN_REORDER_POINT} до {MAX_REORDER_POINT} шт. "
+            f"(ниже {MIN_REORDER_POINT} адаптация порог не опускает)"
+        )
+    if not 1 <= s.order_qty <= MAX_ORDER_QTY:
+        raise GameError(f"Количество в автозаказе: от 1 до {MAX_ORDER_QTY} шт.")
+
+    changes = []
+    if s.enabled != s.enabled_before:
+        why = "игрок включил автозаказ" if s.enabled else "игрок выключил автозаказ: товар не дозаказывается и не адаптируется, прогноз считается дальше"
+        changes.append(Change(s.product, "rule_enabled", float(s.enabled_before), float(s.enabled), Signal.MANUAL_SETTING, why))
+    if s.reorder_point != p.reorder_point:
+        why = f"игрок задал порог {s.reorder_point} (было {p.reorder_point})"
+        changes.append(Change(s.product, "reorder_point", p.reorder_point, s.reorder_point, Signal.MANUAL_SETTING, why))
+    if s.order_qty != p.order_qty:
+        why = f"игрок задал количество {s.order_qty} шт. (было {p.order_qty})"
+        changes.append(Change(s.product, "order_qty", p.order_qty, s.order_qty, Signal.MANUAL_SETTING, why))
+    return replace(p, reorder_point=s.reorder_point, order_qty=s.order_qty), changes
+
+
 # --- one day for one product ---------------------------------------------------------------------
 
 
 def adapt_day(p: AdaptParams, f: DayFacts, *, adaptive: bool = True) -> Result:
-    """Learn from one closed day. The forecast always updates; the rules only when `adaptive`."""
+    """Learn from one closed day. The forecast always updates; the rules only when `adaptive`
+    and the player's auto-order rule is on."""
     p, _ = update_forecast(p, f)
-    if not adaptive:
+    if not adaptive or not f.rule_enabled:
         return p, []
     changes: list[Change] = []
     p, c = adapt_alpha(p, f)

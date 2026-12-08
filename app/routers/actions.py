@@ -106,3 +106,22 @@ def simulate(request: Request, session: SessionDep, game: GameDep, days: FormStr
 @router.post("/reset-adaptation")
 def reset_adaptation(request: Request, session: SessionDep, game: GameDep):
     return _run(request, session, game, lambda: game_service.reset_adaptation(session, game))
+
+
+@router.post("/rule")
+def rule(
+    request: Request,
+    session: SessionDep,
+    game: GameDep,
+    target: FormStr,
+    reorder_point: FormStr,
+    order_qty: FormStr,
+    enabled: FormStr = "",  # an unchecked checkbox sends nothing
+):
+    def action() -> str:
+        outlet_id, product_id = parse_target(target)
+        return game_service.configure_rule(
+            session, game, outlet_id, product_id, bool(enabled), parse_qty(reorder_point), parse_qty(order_qty)
+        )
+
+    return _run(request, session, game, action)

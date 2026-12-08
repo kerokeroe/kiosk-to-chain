@@ -418,6 +418,27 @@ def _log_row(game: Game, outlet_id: int, product_id: str, day: int, c: adaptatio
 ADAPTIVE_FIELDS = ("forecast", "alpha", "safety_stock", "reorder_point", "order_qty")
 
 
+def configure_rule(
+    session: Session, game: Game, outlet_id: int, product_id: str, enabled: bool, reorder_point: int, order_qty: int
+) -> str:
+    """The player sets the auto-order rule by hand. It becomes the new base for adaptation."""
+    outlet = _outlet(game, outlet_id)
+    row = next((r for r in outlet.params if r.product_id == product_id), None)
+    if row is None:
+        raise GameError("Этот товар ещё не продаётся в этой точке")
+    product = PRODUCTS_BY_ID[product_id]
+    setting = adaptation.ManualSetting(product.name, row.rule_enabled, enabled, reorder_point, order_qty)
+    new, changes = adaptation.apply_manual_setting(_load_params(row), setting)
+    if not changes:
+        return f"Правило «{product.name}» не изменилось"
+    _store_params(row, new)
+    row.rule_enabled = enabled
+    for c in changes:
+        session.add(_log_row(game, outlet.id, product_id, game.current_day, c))
+    session.commit()
+    return "; ".join(c.reason for c in changes)
+
+
 def reset_adaptation(session: Session, game: Game) -> str:
     """Restore every outlet+product to the initial values from code. Logged as signal "reset".
     Past operations are not touched."""

@@ -4,7 +4,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db import Base, make_engine
 from app.game import adaptation
 from app.game.catalog import PRODUCTS_BY_ID
-from app.models import AdaptationLog, AdaptationParams
+from app.game.domain import OperationType, Source
+from app.models import AdaptationLog, AdaptationParams, Operation, OperationLine
 from app.services import game_service
 
 
@@ -68,3 +69,48 @@ def test_same_seed_same_adaptation_in_the_full_game():
             return session.scalars(select(AdaptationLog.reason).order_by(AdaptationLog.id)).all()
 
     assert history() == history()
+
+
+def test_rule_form_writes_manual_setting_to_the_log(client):
+    r = client.post("/actions/rule", data={"target": "1:water", "enabled": "1", "reorder_point": "10", "order_qty": "30"})
+    assert "flash-ok" in r.text and "игрок задал порог 10 (было 8)" in r.text  # flash + Why panel
+    assert "ручная настройка" in r.text
+    r = client.post("/actions/rule", data={"target": "1:water", "enabled": "1", "reorder_point": "2", "order_qty": "30"})
+    assert "flash-error" in r.text and "Порог: от 5" in r.text
+
+
+def test_disabled_rule_orders_nothing_and_does_not_adapt():
+    with new_session() as session:
+        game = game_service.create_game(session, "t", seed=42)
+        outlet = game.outlets[0]
+        game_service.configure_rule(session, game, outlet.id, "water", False, 8, 30)
+        before = params_of(game, "water")
+        rp, qty, forecast = before.reorder_point, before.order_qty, before.forecast_level
+        for _ in range(10):
+            game_service.next_day(session, game)
+
+        auto_water = session.scalar(
+            select(Operation.id).join(OperationLine)
+            .where(Operation.source == Source.AUTO, OperationLine.product_id == "water")
+        )
+        assert auto_water is None  # never re-ordered, the shelf stays empty
+        assert session.scalar(  # the other products' rules still work
+            select(Operation.id).where(Operation.source == Source.AUTO, Operation.type == OperationType.DELIVERY)
+        )
+        water = params_of(game, "water")
+        assert (water.reorder_point, water.order_qty) == (rp, qty)
+        assert water.forecast_level != forecast  # demand is still observed
+        logs = session.scalars(select(AdaptationLog.signal).where(AdaptationLog.product_id == "water")).all()
+        assert logs == [adaptation.Signal.MANUAL_SETTING.value]  # only the switch-off itself
+
+
+def test_adaptation_continues_from_the_players_value():
+    with new_session() as session:
+        game = game_service.create_game(session, "t", seed=42)
+        game_service.configure_rule(session, game, game.outlets[0].id, "water", True, 40, 30)
+        game_service.next_day(session, game)
+        log = session.scalars(
+            select(AdaptationLog)
+            .where(AdaptationLog.param == "reorder_point", AdaptationLog.signal != adaptation.Signal.MANUAL_SETTING.value)
+        ).first()
+        assert (log.old_value, log.new_value) == (40, 32)  # from the player's 40, at most -20%

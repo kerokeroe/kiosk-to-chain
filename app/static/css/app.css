@@ -134,3 +134,6 @@ button { font: inherit; cursor: pointer; }
 .reasons { margin: .25rem 0 0; padding-left: 1.2rem; font-size: .88rem; }
 .reasons li { margin-bottom: .25rem; }
 .tag-signal { background: #ebe3fa; }
+.rule-form { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; font-size: .85rem; }
+.rule-form input[type=number] { width: 4.2rem; padding: .15rem .3rem; border: 1px solid var(--line); border-radius: 4px; }
+.btn-small { padding: .15rem .5rem; font-size: .8rem; }

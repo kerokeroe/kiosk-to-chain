@@ -11,18 +11,20 @@ from app.game.adaptation import (
     REORDER_DEADBAND,
     AdaptParams,
     DayFacts,
+    ManualSetting,
     Signal,
     adapt_alpha,
     adapt_day,
     adapt_order_qty,
     adapt_reorder_point,
     adapt_safety_stock,
+    apply_manual_setting,
     initial_params,
     update_forecast,
 )
 from app.game.catalog import PRODUCTS_BY_ID
 from app.game.defaults import INITIAL_ALPHA, INITIAL_SAFETY_STOCK
-from app.game.simulation import OutletState, Rule, Shelf, simulate_day
+from app.game.simulation import GameError, OutletState, Rule, Shelf, simulate_day
 
 WATER = PRODUCTS_BY_ID["water"]
 
@@ -236,3 +238,47 @@ def test_safety_stock_shrinks_at_most_20_percent_a_day():
         before = p.safety_stock
         p, _ = adapt_safety_stock(p, facts())
         assert p.safety_stock >= before * 0.8 - 1e-9
+
+
+# --- rule: manual setting by the player ------------------------------------------------------------
+
+
+def setting(**kw) -> ManualSetting:
+    base = ManualSetting(product="Вода", enabled_before=True, enabled=True, reorder_point=14, order_qty=30)
+    return replace(base, **kw)
+
+
+def test_manual_setting_becomes_the_new_base_and_is_logged():
+    new, [c] = apply_manual_setting(params(reorder_point=8), setting(reorder_point=10))
+    assert new.reorder_point == 10
+    assert c.signal == Signal.MANUAL_SETTING and c.reason == "Вода: игрок задал порог 10 (было 8)"
+
+
+def test_manual_setting_logs_each_changed_value():
+    _, changes = apply_manual_setting(params(), setting(enabled=False, order_qty=40))
+    assert [c.param for c in changes] == ["rule_enabled", "order_qty"]
+    assert "выключил" in changes[0].reason and "количество 40 шт. (было 30)" in changes[1].reason
+
+
+def test_manual_setting_unchanged_values_give_no_change():
+    p = params(reorder_point=14, order_qty=30)
+    assert_unchanged(apply_manual_setting(p, setting()), p)
+
+
+@pytest.mark.parametrize("kw", [dict(reorder_point=4), dict(reorder_point=501), dict(order_qty=0)])
+def test_manual_setting_out_of_range_is_rejected(kw):
+    with pytest.raises(GameError):
+        apply_manual_setting(params(), setting(**kw))
+
+
+def test_adaptation_after_manual_setting_starts_from_the_new_value():
+    p, _ = apply_manual_setting(params(reorder_point=8, forecast=12.0, safety_stock=2.0), setting(reorder_point=30))
+    new, [c] = adapt_reorder_point(p, facts())
+    assert (c.old, new.reorder_point) == (30, 24)  # target 14, step limited to 20% of 30 = 6
+
+
+def test_disabled_rule_updates_forecast_only():
+    p = params(stockout_streak=5, error_avg=0.9)
+    new, changes = adapt_day(p, facts(demand=20, lost=8, manual_qty=50, rule_enabled=False))
+    assert changes == [] and new.forecast != p.forecast
+    assert (new.alpha, new.safety_stock, new.reorder_point, new.order_qty) == (p.alpha, p.safety_stock, p.reorder_point, p.order_qty)
