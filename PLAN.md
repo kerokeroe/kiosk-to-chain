@@ -102,6 +102,8 @@ Auto-order rules live inside `AdaptationParams` (no separate rules table).
 How to run · How to check · Data · Logic · External services · Limitations ·
 Adaptation signals · Initial params · Change rules · Where state lives · Reset.
 Plus screenshots and the demo link.
+- Change rules must say: the stage transition is automatic at the end of the day once both goals
+  (revenue and cash) are met, there is no button; the feed shows a "🎉 Новая стадия" event.
 
 ## AI chat history
 - Work in 1-2 Claude Code sessions; export with `/export` at the end.
