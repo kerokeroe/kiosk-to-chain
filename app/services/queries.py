@@ -6,9 +6,10 @@ from math import ceil
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.game import adaptation
 from app.game.catalog import PRODUCTS, PRODUCTS_BY_ID, Product
 from app.game.domain import OperationType
-from app.models import AdaptationParams, Game, Operation, OperationLine, Outlet, StockItem
+from app.models import AdaptationLog, AdaptationParams, Game, Operation, OperationLine, Outlet, StockItem
 
 # Types that count as running expenses in the period result.
 # Deliveries are shown separately as purchases; withdrawals are NOT expenses.
@@ -167,3 +168,34 @@ def reconcile(session: Session, game: Game) -> list[OutletCheck]:
             )
         checks.append(check)
     return checks
+
+
+@dataclass
+class AdaptRow:
+    outlet: Outlet
+    product: Product
+    current: AdaptationParams
+    initial: adaptation.AdaptParams
+
+    def value(self, name: str) -> float:
+        return self.current.forecast_level if name == "forecast" else getattr(self.current, name)
+
+    def changed(self, name: str) -> bool:
+        return name != "forecast" and self.value(name) != getattr(self.initial, name)
+
+
+def adaptation_rows(game: Game) -> list[AdaptRow]:
+    """Current adaptive values next to the initial ones from code."""
+    return [
+        AdaptRow(o, PRODUCTS_BY_ID[row.product_id], row, adaptation.initial_params(PRODUCTS_BY_ID[row.product_id]))
+        for o in game.outlets
+        for row in o.params
+    ]
+
+
+def why_log(session: Session, game_id: int, limit: int = 40) -> list[AdaptationLog]:
+    return list(
+        session.scalars(
+            select(AdaptationLog).where(AdaptationLog.game_id == game_id).order_by(AdaptationLog.id.desc()).limit(limit)
+        )
+    )

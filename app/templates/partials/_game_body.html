@@ -23,6 +23,8 @@
   {% endfor %}
 </section>
 
+{% if summary %}{% include "partials/_sim_summary.html" %}{% endif %}
+
 <div id="kpis">{% include "partials/_kpis.html" %}</div>
 
 <div class="layout">
@@ -30,6 +32,11 @@
     <section class="card">
       <h2>Действия</h2>
       {% include "partials/_actions.html" %}
+    </section>
+
+    <section class="card">
+      <h2>Адаптация автозаказа</h2>
+      {% include "partials/_adaptation.html" %}
     </section>
 
     <section class="card">
@@ -67,6 +74,10 @@
   </div>
 
   <aside class="col-side">
+    <section class="card">
+      <h2>Почему изменились параметры</h2>
+      {% include "partials/_why.html" %}
+    </section>
     <section class="card">
       <h2>Лента событий</h2>
       <div id="events">{% include "partials/_events.html" %}</div>

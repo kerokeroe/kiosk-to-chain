@@ -128,3 +128,9 @@ button { font: inherit; cursor: pointer; }
 .actions-grid .form:last-child { border-bottom: 0; }
 .actions-grid select { max-width: 100%; }
 .htmx-request .btn, .htmx-request.btn { opacity: .6; }
+.changed { background: #f1ecfb; font-weight: 600; }
+.summary { border: 2px solid var(--chain); }
+.summary h3 { font-size: .95rem; margin: .75rem 0 .4rem; }
+.reasons { margin: .25rem 0 0; padding-left: 1.2rem; font-size: .88rem; }
+.reasons li { margin-bottom: .25rem; }
+.tag-signal { background: #ebe3fa; }

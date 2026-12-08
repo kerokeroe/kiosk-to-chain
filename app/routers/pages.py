@@ -14,7 +14,7 @@ from app.web import templates
 router = APIRouter(default_response_class=HTMLResponse)
 
 
-def game_context(session: Session, game: Game, flash: str = "", error: bool = False) -> dict:
+def game_context(session: Session, game: Game, flash: str = "", error: bool = False, summary=None) -> dict:
     """Everything the game body shows. Actions re-render the whole body with a flash message."""
     return {
         "game": game,
@@ -24,6 +24,9 @@ def game_context(session: Session, game: Game, flash: str = "", error: bool = Fa
         "ops": queries.list_operations(session, game.id),
         "checks": queries.reconcile(session, game),
         "events": recent_events(session, game.id),
+        "adapt_rows": queries.adaptation_rows(game),
+        "why": queries.why_log(session, game.id),
+        "summary": summary,
         "flash": flash,
         "flash_error": error,
     }

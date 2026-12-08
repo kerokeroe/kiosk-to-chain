@@ -1,0 +1,21 @@
+<p class="hint">Порог и количество автозаказа подстраиваются под продажи и ваши ручные закупки. Изменённые значения подсвечены, в скобках — исходные значения из кода. Новые значения действуют только на будущие автозаказы.</p>
+<div class="table-wrap">
+<table class="table compact">
+  <thead><tr><th>Точка / товар</th><th class="num">Прогноз</th><th class="num">alpha</th><th class="num">Страх. запас</th><th class="num">Порог</th><th class="num">Кол-во</th></tr></thead>
+  <tbody>
+  {% for r in adapt_rows %}
+    <tr>
+      <td>{% if game.outlets|length > 1 %}{{ r.outlet.name }} — {% endif %}{{ r.product.emoji }} {{ r.product.name }}</td>
+      <td class="num">{{ "%.1f"|format(r.value("forecast")) }} <span class="muted">({{ "%.0f"|format(r.initial.forecast) }})</span></td>
+      {% for name, fmt in [("alpha", "%.2f"), ("safety_stock", "%.2f"), ("reorder_point", "%d"), ("order_qty", "%d")] %}
+      <td class="num {{ 'changed' if r.changed(name) }}">{{ fmt|format(r.value(name)) }} <span class="muted">({{ fmt|format(r.initial|attr(name)) }})</span></td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<form class="form" hx-post="/actions/reset-adaptation" hx-target="#game-body" hx-swap="outerHTML"
+      hx-confirm="Вернуть все параметры адаптации к исходным значениям? Прошлые операции не изменятся.">
+  <button class="btn" type="submit">↺ Сбросить адаптацию</button>
+</form>

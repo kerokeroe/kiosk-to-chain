@@ -1,0 +1,11 @@
+<ul class="feed why">
+  {% for log in why %}
+  <li class="event event-adaptation">
+    <span class="event-day">д.{{ log.day_number }}</span>
+    <span class="tag tag-signal">{{ SIGNAL_LABELS[log.signal] }}</span>
+    {{ log.reason }}
+  </li>
+  {% else %}
+  <li class="muted">Адаптация ещё ничего не меняла. Нажмите «Симулировать 30 дней».</li>
+  {% endfor %}
+</ul>

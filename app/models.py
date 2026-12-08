@@ -169,6 +169,10 @@ class AdaptationParams(Base):
     alpha: Mapped[float]
     safety_stock: Mapped[float]
     override_weight: Mapped[float]
+    # Memory of recent days that the rules need (see game/adaptation.py).
+    error_avg: Mapped[float] = mapped_column(default=0.25)
+    stockout_streak: Mapped[int] = mapped_column(default=0)
+    leftover_streak: Mapped[int] = mapped_column(default=0)
     updated_on_day: Mapped[int] = mapped_column(default=0)
 
     outlet: Mapped[Outlet] = relationship(back_populates="params")

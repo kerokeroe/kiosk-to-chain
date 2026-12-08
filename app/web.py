@@ -3,6 +3,7 @@
 from fastapi.templating import Jinja2Templates
 
 from app.config import TEMPLATES_DIR
+from app.game.adaptation import SIGNAL_LABELS
 from app.game.catalog import PRODUCTS_BY_ID
 from app.game.domain import (
     OPERATION_LABELS,
@@ -37,5 +38,6 @@ templates.env.globals.update(
     OPERATION_LABELS=OPERATION_LABELS,
     OPERATION_TYPES=list(OperationType),
     SOURCE_LABELS=SOURCE_LABELS,
+    SIGNAL_LABELS=SIGNAL_LABELS,
     stage_index=stage_index,
 )

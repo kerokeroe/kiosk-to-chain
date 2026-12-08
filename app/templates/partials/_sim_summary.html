@@ -1,0 +1,35 @@
+{# Shown once, right after "Simulate N days": the reviewer sees in a minute that adaptation works. #}
+<section class="card summary" aria-label="Итог симуляции">
+  <h2>Итог: дни {{ summary.first_day }}–{{ summary.last_day }}</h2>
+  <p>
+    Стадия: <b>{{ STAGE_LABELS[summary.stage_before] }}</b>{% if summary.stage_after != summary.stage_before %} → <b>{{ STAGE_LABELS[summary.stage_after] }}</b> 🎉{% endif %}
+    · Выручка {{ summary.revenue|rub }} · Результат {{ summary.profit|signed_rub }}
+  </p>
+  <h3>Параметры автозаказа: было → стало</h3>
+  <div class="table-wrap">
+  <table class="table compact">
+    <thead><tr><th>Точка / товар</th><th class="num">Прогноз, шт./день</th><th class="num">alpha</th><th class="num">Страх. запас</th><th class="num">Порог</th><th class="num">Кол-во</th></tr></thead>
+    <tbody>
+    {% for d in summary.params %}
+      <tr>
+        <td>{{ d.outlet }} — {{ d.product.emoji }} {{ d.product.name }}{% if not d.before %} <span class="tag">новый</span>{% endif %}</td>
+        {% for name, fmt in [("forecast", "%.1f"), ("alpha", "%.2f"), ("safety_stock", "%.2f"), ("reorder_point", "%d"), ("order_qty", "%d")] %}
+        <td class="num {{ 'changed' if d.before and d.changed(name) }}">
+          {% if d.before %}{{ fmt|format(d.before|attr(name)) }} → {% endif %}<b>{{ fmt|format(d.after|attr(name)) }}</b>
+        </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h3>Почему</h3>
+  {% if summary.by_signal %}
+  <p>Изменений по сигналам:
+    {% for label, n in summary.by_signal %}<span class="tag">{{ label }}: {{ n }}</span> {% endfor %}
+  </p>
+  <ul class="reasons">{% for r in summary.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="muted">Сигналов не было: параметры не менялись.</p>
+  {% endif %}
+</section>

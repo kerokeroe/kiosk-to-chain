@@ -1,34 +1,52 @@
 """Glue between the database and app/game: load state, call pure logic, save results."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from random import Random
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.game import defaults, simulation
+from app.game import adaptation, defaults, simulation
 from app.game.catalog import PRODUCTS_BY_ID, Product, products_for
 from app.game.domain import STAGE_LABELS, STAGE_UNLOCKS, EventKind, OperationType, Source, Stage
 from app.game.progression import PROFILES, SECOND_OUTLET_START_CASH, check_upgrade, new_products, pay_upgrade
 from app.game.simulation import EventDraft, GameError, OpDraft, OutletState, Rule, Shelf, fmt_rub
-from app.models import AdaptationParams, Day, Game, GameEvent, Operation, OperationLine, Outlet, StockItem
+from app.models import AdaptationLog, AdaptationParams, Day, Game, GameEvent, Operation, OperationLine, Outlet, StockItem
 from app.services.queries import EXPENSE_TYPES
 
 DEMO_GAME_NAME = "Демо-игра"
 
 
 def initial_params(product: Product) -> AdaptationParams:
-    return AdaptationParams(
-        product_id=product.id,
-        rule_enabled=True,
-        reorder_point=product.default_reorder_point,
-        order_qty=product.default_order_qty,
-        adaptive=True,
-        forecast_level=float(product.base_demand),
-        alpha=defaults.INITIAL_ALPHA,
-        safety_stock=defaults.INITIAL_SAFETY_STOCK,
-        override_weight=defaults.INITIAL_OVERRIDE_WEIGHT,
+    row = AdaptationParams(product_id=product.id, rule_enabled=True, adaptive=True)
+    _store_params(row, adaptation.initial_params(product))
+    row.override_weight = defaults.INITIAL_OVERRIDE_WEIGHT
+    return row
+
+
+def _load_params(row: AdaptationParams) -> adaptation.AdaptParams:
+    return adaptation.AdaptParams(
+        forecast=row.forecast_level,
+        alpha=row.alpha,
+        safety_stock=row.safety_stock,
+        reorder_point=row.reorder_point,
+        order_qty=row.order_qty,
+        error_avg=row.error_avg,
+        stockout_streak=row.stockout_streak,
+        leftover_streak=row.leftover_streak,
     )
+
+
+def _store_params(row: AdaptationParams, p: adaptation.AdaptParams) -> None:
+    row.forecast_level = p.forecast
+    row.alpha = p.alpha
+    row.safety_stock = p.safety_stock
+    row.reorder_point = p.reorder_point
+    row.order_qty = p.order_qty
+    row.error_avg = p.error_avg
+    row.stockout_streak = p.stockout_streak
+    row.leftover_streak = p.leftover_streak
 
 
 def create_game(session: Session, name: str, seed: int) -> Game:
@@ -220,6 +238,7 @@ def next_day(session: Session, game: Game) -> str:
         _write_back(outlet, state)
         _record(session, game, day, result.ops, result.events)
         customers += result.customers
+        _adapt(session, game, outlet, day, result.products)
     session.flush()
 
     _maybe_upgrade(session, game, day)
@@ -327,4 +346,173 @@ def _maybe_upgrade(session: Session, game: Game, day: int) -> None:
                 f"Открыто: {STAGE_UNLOCKS[game.stage]}.",
             )
         ],
+    )
+
+
+# --- adaptation ---------------------------------------------------------------------------------
+
+
+def _manual_purchases(session: Session, outlet_id: int, day: int) -> dict[str, int]:
+    """Units the player bought by hand today, per product (the manual-override signal)."""
+    return dict(
+        session.execute(
+            select(OperationLine.product_id, func.sum(OperationLine.quantity))
+            .join(Operation)
+            .where(
+                Operation.outlet_id == outlet_id,
+                Operation.day_number == day,
+                Operation.type == OperationType.DELIVERY,
+                Operation.source == Source.MANUAL,
+            )
+            .group_by(OperationLine.product_id)
+        ).all()
+    )
+
+
+def _adapt(session: Session, game: Game, outlet: Outlet, day: int, products: list[simulation.ProductDay]) -> None:
+    """After the day: learn from it. New values only affect the next auto-orders."""
+    manual = _manual_purchases(session, outlet.id, day)
+    rows = {row.product_id: row for row in outlet.params}
+    changed = 0
+    for d in products:
+        row = rows[d.product_id]
+        facts = adaptation.DayFacts(
+            product=PRODUCTS_BY_ID[d.product_id].name,
+            demand=d.demand,
+            lost=d.lost,
+            leftover=d.leftover,
+            manual_qty=manual.get(d.product_id, 0),
+            rule_enabled=row.rule_enabled,
+            manual_weight=row.override_weight,
+        )
+        new, changes = adaptation.adapt_day(_load_params(row), facts, adaptive=row.adaptive)
+        _store_params(row, new)
+        row.updated_on_day = day
+        for c in changes:
+            session.add(_log_row(game, outlet.id, d.product_id, day, c))
+        changed += len(changes)
+    if changed:
+        _record(
+            session,
+            game,
+            day,
+            [],
+            [EventDraft(outlet.id, EventKind.ADAPTATION, f"Адаптация «{outlet.name}»: {changed} изм. параметров, см. панель «Почему».")],
+        )
+
+
+def _log_row(game: Game, outlet_id: int, product_id: str, day: int, c: adaptation.Change) -> AdaptationLog:
+    return AdaptationLog(
+        game_id=game.id,
+        outlet_id=outlet_id,
+        product_id=product_id,
+        day_number=day,
+        param=c.param,
+        old_value=c.old,
+        new_value=c.new,
+        signal=c.signal.value,
+        reason=c.reason,
+    )
+
+
+ADAPTIVE_FIELDS = ("forecast", "alpha", "safety_stock", "reorder_point", "order_qty")
+
+
+def reset_adaptation(session: Session, game: Game) -> str:
+    """Restore every outlet+product to the initial values from code. Logged as signal "reset".
+    Past operations are not touched."""
+    count = 0
+    for outlet in game.outlets:
+        for row in outlet.params:
+            product = PRODUCTS_BY_ID[row.product_id]
+            old, initial = _load_params(row), adaptation.initial_params(product)
+            for name in ADAPTIVE_FIELDS:
+                before, after = getattr(old, name), getattr(initial, name)
+                if before != after:
+                    change = adaptation.Change(
+                        product.name, name, before, after, adaptation.Signal.RESET, "сброс адаптации к исходным значениям из кода"
+                    )
+                    session.add(_log_row(game, outlet.id, row.product_id, game.current_day, change))
+                    count += 1
+            _store_params(row, initial)
+            row.override_weight = defaults.INITIAL_OVERRIDE_WEIGHT
+    message = f"Адаптация сброшена: {count} параметров вернулись к исходным значениям." if count else "Адаптация уже в исходном состоянии."
+    _event(session, game, EventKind.ADAPTATION, message)
+    session.commit()
+    return message
+
+
+@dataclass
+class ParamDiff:
+    outlet: str
+    product: Product
+    before: adaptation.AdaptParams | None  # None: the product/outlet appeared during the run
+    after: adaptation.AdaptParams
+
+    def changed(self, name: str) -> bool:
+        return self.before is None or getattr(self.before, name) != getattr(self.after, name)
+
+
+@dataclass
+class SimSummary:
+    first_day: int
+    last_day: int
+    stage_before: Stage
+    stage_after: Stage
+    revenue: int
+    profit: int
+    params: list[ParamDiff]
+    by_signal: list[tuple[str, int]]  # (signal label, number of changes), most frequent first
+    reasons: list[str]  # latest reason per changed (product, param)
+
+
+def _snapshot(game: Game) -> dict[tuple[int, str], adaptation.AdaptParams]:
+    return {(o.id, row.product_id): _load_params(row) for o in game.outlets for row in o.params}
+
+
+def simulate_days(session: Session, game: Game, days: int) -> SimSummary:
+    """Fast-forward `days` days (same as pressing "Next day") and summarise what adapted."""
+    if not 1 <= days <= 365:
+        raise GameError("Можно симулировать от 1 до 365 дней")
+    before, stage_before, first_day = _snapshot(game), game.stage, game.current_day
+    for _ in range(days):
+        next_day(session, game)
+    last_day = game.current_day - 1
+
+    reports = session.scalars(
+        select(Day).where(Day.game_id == game.id, Day.day_number.between(first_day, last_day))
+    ).all()
+    logs = session.scalars(
+        select(AdaptationLog)
+        .where(
+            AdaptationLog.game_id == game.id,
+            AdaptationLog.day_number.between(first_day, last_day),
+            AdaptationLog.signal != adaptation.Signal.RESET.value,
+        )
+        .order_by(AdaptationLog.id)
+    ).all()
+
+    counts: dict[str, int] = {}
+    latest: dict[tuple[int, str, str], AdaptationLog] = {}
+    for log in logs:
+        label = adaptation.SIGNAL_LABELS[adaptation.Signal(log.signal)]
+        counts[label] = counts.get(label, 0) + 1
+        latest[(log.outlet_id, log.product_id, log.param)] = log
+    newest = sorted(latest.values(), key=lambda log: log.id, reverse=True)[:8]
+
+    diffs = [
+        ParamDiff(o.name, PRODUCTS_BY_ID[row.product_id], before.get((o.id, row.product_id)), _load_params(row))
+        for o in game.outlets
+        for row in o.params
+    ]
+    return SimSummary(
+        first_day=first_day,
+        last_day=last_day,
+        stage_before=stage_before,
+        stage_after=game.stage,
+        revenue=sum(r.revenue for r in reports),
+        profit=sum(r.profit for r in reports),
+        params=diffs,
+        by_signal=sorted(counts.items(), key=lambda kv: -kv[1]),
+        reasons=[f"день {log.day_number}: {log.reason}" for log in newest],
     )

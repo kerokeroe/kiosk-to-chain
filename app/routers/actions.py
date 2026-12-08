@@ -44,14 +44,17 @@ def parse_qty(value: str) -> int:
     return int(value)
 
 
-def _run(request: Request, session: SessionDep, game: GameDep, action: Callable[[], str]):
+def _run(request: Request, session: SessionDep, game: GameDep, action: Callable[[], str], extra: dict | None = None):
+    """Run an action and re-render the body. `extra` lets an action hand more data to the
+    template (the simulation summary)."""
+    extra = {} if extra is None else extra
     try:
         message, error = action(), False
     except GameError as exc:
         session.rollback()
         message, error = str(exc), True
     return templates.TemplateResponse(
-        request, "partials/_game_body.html", game_context(session, game, flash=message, error=error)
+        request, "partials/_game_body.html", game_context(session, game, message, error, extra.get("summary"))
     )
 
 
@@ -86,3 +89,20 @@ def withdraw(request: Request, session: SessionDep, game: GameDep, outlet: FormS
         return game_service.withdraw_cash(session, game, int(outlet), parse_rub(amount))
 
     return _run(request, session, game, action)
+
+
+@router.post("/simulate")
+def simulate(request: Request, session: SessionDep, game: GameDep, days: FormStr = "30"):
+    extra: dict = {}
+
+    def action() -> str:
+        summary = game_service.simulate_days(session, game, parse_qty(days))
+        extra["summary"] = summary
+        return f"Просимулированы дни {summary.first_day}–{summary.last_day}. Итог адаптации — ниже."
+
+    return _run(request, session, game, action, extra)
+
+
+@router.post("/reset-adaptation")
+def reset_adaptation(request: Request, session: SessionDep, game: GameDep):
+    return _run(request, session, game, lambda: game_service.reset_adaptation(session, game))
