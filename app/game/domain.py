@@ -17,7 +17,7 @@ STAGE_LABELS = {
     Stage.CHAIN: "Торговая сеть",
 }
 
-# What each stage unlocks. Transition conditions live in game/progression.py (not written yet).
+# What each stage unlocks. Transition conditions live in game/progression.py.
 STAGE_UNLOCKS = {
     Stage.KIOSK: "3 товара, ручные закупки, правило автозаказа",
     Stage.SHOP: "+2 товара, продавец на зарплате, больше покупателей",
@@ -36,6 +36,7 @@ class OperationType(StrEnum):
     RENT = "rent"
     SALARY = "salary"
     UPGRADE = "upgrade"  # moving to the next stage / opening an outlet
+    TRANSFER = "transfer"  # money moved between own outlets: zero-sum, not an expense
     WITHDRAWAL = "withdrawal"  # owner takes money: NOT an expense, goes to the owner's pocket
 
 
@@ -46,6 +47,7 @@ OPERATION_LABELS = {
     OperationType.RENT: "Аренда",
     OperationType.SALARY: "Зарплата",
     OperationType.UPGRADE: "Расширение",
+    OperationType.TRANSFER: "Перевод между точками",
     OperationType.WITHDRAWAL: "Вывод владельцу",
 }
 
