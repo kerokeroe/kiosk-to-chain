@@ -1,0 +1,25 @@
+<div class="table-wrap">
+<table class="table">
+  <thead>
+    <tr><th>Точка</th><th>Товар</th><th class="num">Остаток</th><th class="num">Цена продажи</th><th class="num">Закупка</th><th>Автозаказ</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.outlet.name }}</td>
+      <td>{{ row.product.emoji }} {{ row.product.name }}</td>
+      <td class="num {% if row.item.quantity == 0 %}neg{% endif %}">{{ row.item.quantity }}</td>
+      <td class="num">{{ row.item.sell_price|rub }}</td>
+      <td class="num">{{ row.product.unit_cost|rub }}</td>
+      <td>
+        {% if row.params and row.params.rule_enabled %}
+          если &lt; {{ row.params.reorder_point }} → заказать {{ row.params.order_qty }}
+        {% else %}<span class="muted">выключен</span>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Ничего не найдено</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>

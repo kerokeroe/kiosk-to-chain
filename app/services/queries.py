@@ -1,0 +1,169 @@
+"""Read-only queries for the screens: KPIs, searchable tables, reconciliation."""
+
+from dataclasses import dataclass, field
+from math import ceil
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.game.catalog import PRODUCTS, PRODUCTS_BY_ID, Product
+from app.game.domain import OperationType
+from app.models import AdaptationParams, Game, Operation, OperationLine, Outlet, StockItem
+
+# Types that count as running expenses in the period result.
+# Deliveries are shown separately as purchases; withdrawals are NOT expenses.
+EXPENSE_TYPES = (OperationType.RENT, OperationType.SALARY, OperationType.UPGRADE)
+
+
+@dataclass
+class Kpis:
+    store_cash: int
+    owner_withdrawn: int
+    revenue: int
+    purchases: int
+    expenses: int
+    result: int  # revenue - purchases - expenses
+    stock_units: int
+
+
+def kpis(session: Session, game: Game) -> Kpis:
+    sums = dict(
+        session.execute(
+            select(Operation.type, func.sum(Operation.amount))
+            .where(Operation.game_id == game.id)
+            .group_by(Operation.type)
+        ).all()
+    )
+    revenue = sums.get(OperationType.SALE, 0)
+    purchases = -sums.get(OperationType.DELIVERY, 0)
+    expenses = -sum(sums.get(t, 0) for t in EXPENSE_TYPES)
+    stock_units = sum(item.quantity for outlet in game.outlets for item in outlet.stock_items)
+    return Kpis(
+        store_cash=sum(o.cash for o in game.outlets),
+        owner_withdrawn=game.owner_withdrawn,
+        revenue=revenue,
+        purchases=purchases,
+        expenses=expenses,
+        result=revenue - purchases - expenses,
+        stock_units=stock_units,
+    )
+
+
+@dataclass
+class Page[T]:
+    items: list[T]
+    total: int
+    page: int
+    per_page: int
+
+    @property
+    def pages(self) -> int:
+        return max(1, ceil(self.total / self.per_page))
+
+
+def matching_product_ids(q: str) -> list[str]:
+    # Product names are Cyrillic; SQLite's LIKE is case-insensitive only for ASCII,
+    # so we match names in Python against the (small) catalog.
+    q = q.strip().lower()
+    return [p.id for p in PRODUCTS if q in p.name.lower() or q in p.id]
+
+
+def list_operations(
+    session: Session,
+    game_id: int,
+    *,
+    q: str = "",
+    op_type: OperationType | None = None,
+    outlet_id: int | None = None,
+    page: int = 1,
+    per_page: int = 25,
+) -> Page[Operation]:
+    stmt = select(Operation).where(Operation.game_id == game_id)
+    if op_type is not None:
+        stmt = stmt.where(Operation.type == op_type)
+    if outlet_id is not None:
+        stmt = stmt.where(Operation.outlet_id == outlet_id)
+    if q.strip():
+        conditions = [Operation.note.ilike(f"%{q.strip()}%")]
+        if ids := matching_product_ids(q):
+            conditions.append(Operation.lines.any(OperationLine.product_id.in_(ids)))
+        stmt = stmt.where(or_(*conditions))
+
+    total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = min(max(1, page), max(1, ceil(total / per_page)))
+    items = session.scalars(
+        stmt.options(selectinload(Operation.lines), selectinload(Operation.outlet))
+        .order_by(Operation.id.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+    ).all()
+    return Page(list(items), total, page, per_page)
+
+
+@dataclass
+class StockRow:
+    outlet: Outlet
+    product: Product
+    item: StockItem
+    params: AdaptationParams | None
+
+
+def list_stock(game: Game, *, q: str = "", outlet_id: int | None = None) -> list[StockRow]:
+    ids = set(matching_product_ids(q)) if q.strip() else None
+    rows = []
+    for outlet in game.outlets:
+        if outlet_id is not None and outlet.id != outlet_id:
+            continue
+        params = {p.product_id: p for p in outlet.params}
+        for item in outlet.stock_items:
+            if ids is not None and item.product_id not in ids:
+                continue
+            rows.append(StockRow(outlet, PRODUCTS_BY_ID[item.product_id], item, params.get(item.product_id)))
+    return rows
+
+
+@dataclass
+class StockCheck:
+    product: Product
+    stock: int
+    journal: int
+
+    @property
+    def ok(self) -> bool:
+        return self.stock == self.journal
+
+
+@dataclass
+class OutletCheck:
+    outlet: Outlet
+    cash: int
+    journal_cash: int
+    stock: list[StockCheck] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return self.cash == self.journal_cash and all(s.ok for s in self.stock)
+
+
+def reconcile(session: Session, game: Game) -> list[OutletCheck]:
+    """Compare current cash/stock with what the operations journal adds up to."""
+    checks = []
+    for outlet in game.outlets:
+        journal_cash = session.scalar(
+            select(func.coalesce(func.sum(Operation.amount), 0)).where(Operation.outlet_id == outlet.id)
+        )
+        journal_stock = dict(
+            session.execute(
+                select(OperationLine.product_id, func.sum(OperationLine.quantity))
+                .join(Operation)
+                .where(Operation.outlet_id == outlet.id)
+                .group_by(OperationLine.product_id)
+            ).all()
+        )
+        check = OutletCheck(outlet, outlet.cash, journal_cash)
+        for item in outlet.stock_items:
+            check.stock.append(
+                StockCheck(PRODUCTS_BY_ID[item.product_id], item.quantity, journal_stock.get(item.product_id, 0))
+            )
+        checks.append(check)
+    return checks

@@ -1,0 +1,21 @@
+<div class="scene">
+  {% for outlet in game.outlets %}
+  <div class="outlet outlet-{{ outlet.kind.value }}">
+    <div class="outlet-head">
+      <span class="outlet-name">{{ outlet.name }}</span>
+      <span class="outlet-cash">{{ outlet.cash|rub }}</span>
+    </div>
+    <div class="shelves">
+      {% for item in outlet.stock_items %}
+      {% set p = PRODUCTS[item.product_id] %}
+      <div class="shelf {% if item.quantity == 0 %}empty{% endif %}" title="{{ p.name }}: {{ item.quantity }} шт. по {{ item.sell_price|rub }}">
+        <div class="shelf-goods">{{ p.emoji * ([item.quantity, 8]|min) if item.quantity else "—" }}</div>
+        <div class="shelf-label">{{ p.name }}</div>
+        <div class="shelf-meta"><b>{{ item.quantity }}</b> шт. · {{ item.sell_price|rub }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="outlet-meta">Аренда {{ outlet.rent_per_day|rub }}/день · открыта в день {{ outlet.opened_day }}</div>
+  </div>
+  {% endfor %}
+</div>

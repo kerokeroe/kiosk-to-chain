@@ -1,0 +1,30 @@
+<section class="kpis" aria-label="Ключевые показатели">
+  <div class="kpi kpi-cash">
+    <div class="kpi-label">Касса магазина</div>
+    <div class="kpi-value">{{ kpis.store_cash|rub }}</div>
+  </div>
+  <div class="kpi kpi-pocket" title="Деньги, которые владелец вывел из кассы. Это не расход магазина и не часть кассы.">
+    <div class="kpi-label">Карман владельца ⓘ</div>
+    <div class="kpi-value">{{ kpis.owner_withdrawn|rub }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Выручка</div>
+    <div class="kpi-value pos">{{ kpis.revenue|rub }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Закупки</div>
+    <div class="kpi-value neg">{{ kpis.purchases|rub }}</div>
+  </div>
+  <div class="kpi" title="Расходы: аренда, зарплата, расширение. Вывод владельцу расходом не считается.">
+    <div class="kpi-label">Расходы ⓘ</div>
+    <div class="kpi-value neg">{{ kpis.expenses|rub }}</div>
+  </div>
+  <div class="kpi kpi-result" title="Результат = выручка − закупки − расходы (аренда, зарплата, расширение). Стартовый капитал и вывод владельцу не входят.">
+    <div class="kpi-label">Результат за всё время ⓘ</div>
+    <div class="kpi-value {{ 'pos' if kpis.result >= 0 else 'neg' }}">{{ kpis.result|signed_rub }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Товара на складе</div>
+    <div class="kpi-value">{{ kpis.stock_units }} шт.</div>
+  </div>
+</section>

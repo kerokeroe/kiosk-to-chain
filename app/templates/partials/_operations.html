@@ -1,0 +1,44 @@
+<div class="table-wrap">
+<table class="table ops">
+  <thead>
+    <tr><th>День</th><th>Точка</th><th>Операция</th><th>Товары (остаток до → после)</th><th class="num">Сумма</th><th class="num">Касса до → после</th></tr>
+  </thead>
+  <tbody>
+    {% for op in ops.items %}
+    <tr class="op-{{ op.type.value }}">
+      <td>{{ op.day_number }}</td>
+      <td>{{ op.outlet.name }}</td>
+      <td>
+        <span class="tag tag-{{ op.type.value }}">{{ OPERATION_LABELS[op.type] }}</span>
+        <span class="muted small">{{ SOURCE_LABELS[op.source] }}</span>
+        {% if op.note %}<div class="small">{{ op.note }}</div>{% endif %}
+      </td>
+      <td>
+        {% for line in op.lines %}
+        <div class="small">{{ PRODUCTS[line.product_id].emoji }} {{ PRODUCTS[line.product_id].name }}
+          <b>{{ "%+d"|format(line.quantity) }}</b> × {{ line.unit_price|rub }}
+          <span class="muted">({{ line.stock_before }} → {{ line.stock_after }})</span></div>
+        {% else %}<span class="muted">—</span>{% endfor %}
+      </td>
+      <td class="num {{ 'pos' if op.amount > 0 else 'neg' if op.amount < 0 else '' }}">{{ op.amount|signed_rub }}</td>
+      <td class="num small">{{ op.cash_before|rub }} → {{ op.cash_after|rub }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Операций не найдено</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if ops.pages > 1 %}
+<nav class="pager" aria-label="Страницы">
+  {% if ops.page > 1 %}
+  <button hx-get="/partials/operations?page={{ ops.page - 1 }}" hx-include="#ops-filters" hx-target="#ops-table">← Назад</button>
+  {% endif %}
+  <span>Стр. {{ ops.page }} из {{ ops.pages }} · всего {{ ops.total }}</span>
+  {% if ops.page < ops.pages %}
+  <button hx-get="/partials/operations?page={{ ops.page + 1 }}" hx-include="#ops-filters" hx-target="#ops-table">Вперёд →</button>
+  {% endif %}
+</nav>
+{% else %}
+<div class="pager"><span>Всего {{ ops.total }}</span></div>
+{% endif %}

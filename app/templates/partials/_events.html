@@ -1,0 +1,7 @@
+<ul class="feed">
+  {% for e in events %}
+  <li class="event event-{{ e.kind.value }}"><span class="event-day">д.{{ e.day_number }}</span> {{ e.message }}</li>
+  {% else %}
+  <li class="muted">Пока ничего не произошло</li>
+  {% endfor %}
+</ul>
