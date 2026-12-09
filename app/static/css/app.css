@@ -185,6 +185,14 @@ kbd {
 @media (max-width: 640px) { .walker:nth-child(n+2) { display: none; } }
 .lite .walker:nth-child(n+2) { display: none; }
 
+/* Parallax, desktop with a mouse only: under the pointer the street (front) shifts up to 8px
+   and the shelves 4px, away from it. app.js sets --px/--py in [-1, 1]. Off under reduced motion. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .shelves, .street { transition: transform var(--dur-slow) var(--ease-out); }
+  .shelves { transform: translate(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -3px)); }
+  .street { transform: translateX(calc(var(--px, 0) * -8px)); }
+}
+
 /* Night falls over each outlet while the day closes and lifts at dawn (app.js nightfall).
    Opacity and transform only; it never takes clicks. The moon crosses the cover's width. */
 .dusk {
@@ -536,6 +544,7 @@ input[type=checkbox]:active { transform: scale(.9); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .sold-ghost, .cash-float, .truck, .confetti, .dusk, .walker { display: none; }
+  .shelves, .street { transform: none !important; }
   .shelf-goods.is-waiting { opacity: 1; }
   /* No movement on hover or press either; colour and the focus ring still answer. */
   .btn:hover, .btn:active, .pager button:hover, .pager button:active, .info:hover, .toast-close:hover,

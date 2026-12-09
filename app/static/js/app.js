@@ -146,6 +146,26 @@
     });
   }
 
+  // --- Parallax over an outlet (desktop with a mouse; CSS does the moving) ---------------
+  const PARALLAX = "(hover: hover) and (pointer: fine) and (min-width: 900px)";
+  let parallaxFrame = 0;
+  document.addEventListener("pointermove", (e) => {
+    if (parallaxFrame || reducedMotion() || !window.matchMedia(PARALLAX).matches) return;
+    const outlet = e.target.closest && e.target.closest(".outlet");
+    if (!outlet) return;
+    parallaxFrame = requestAnimationFrame(() => {
+      parallaxFrame = 0;
+      const r = outlet.getBoundingClientRect();
+      const clamp = (v) => Math.max(-1, Math.min(1, v));
+      outlet.style.setProperty("--px", clamp(((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+      outlet.style.setProperty("--py", clamp(((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+    });
+  }, { passive: true });
+  document.addEventListener("pointerout", (e) => {
+    const outlet = e.target.closest && e.target.closest(".outlet");
+    if (outlet && !outlet.contains(e.relatedTarget)) { outlet.style.removeProperty("--px"); outlet.style.removeProperty("--py"); }
+  });
+
   // --- Night falls and lifts over each outlet when a day closes ------------------------
   function nightfall(root) {
     root.querySelectorAll(".outlet").forEach((outlet) => {
