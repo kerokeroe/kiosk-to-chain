@@ -32,19 +32,30 @@ def test_simulate_response_carries_one_replay_frame_per_day(client):
     assert '"day": 30' in r.text and '"day": 31' not in r.text
 
 
-def test_sim_frames_end_at_the_current_kpi_and_mark_the_stage_day():
+def test_sim_frames_follow_the_journal_and_mark_the_stage_day():
     session = new_session()
     game = game_service.create_game(session, "t", seed=42)
-    game_service.next_day(session, game)  # frames build on whatever came before the run
-    start = queries.kpis(session, game)
-    summary = game_service.simulate_days(session, game, 30)
-    frames = queries.sim_frames(session, game, summary.first_day, summary.last_day, start)
+    summary = game_service.simulate_days(session, game, 30)  # from day 1: the opening capital is in it
+    frames = queries.sim_frames(session, game, summary.first_day, summary.last_day)
 
     end = queries.kpis(session, game)
-    assert [f["day"] for f in frames] == list(range(2, 32))
+    assert [f["day"] for f in frames] == list(range(1, 31))
     assert (frames[-1]["cash"], frames[-1]["revenue"], frames[-1]["result"]) == (end.store_cash, end.revenue, end.result)
     upgrades = session.scalars(select(Operation.day_number).where(Operation.type == OperationType.UPGRADE)).all()
     assert [f["day"] for f in frames if f["stage_up"]] == sorted(set(upgrades)) != []
+
+
+def test_sim_frames_match_the_screen_after_every_day():
+    """Each frame is what the KPI showed after that day, so the replay never jumps."""
+    session = new_session()
+    game = game_service.create_game(session, "t", seed=42)
+    shown = []
+    for _ in range(25):
+        game_service.next_day(session, game)
+        k = queries.kpis(session, game)
+        shown.append((k.store_cash, k.revenue, k.result))
+    frames = queries.sim_frames(session, game, 1, 25)
+    assert [(f["cash"], f["revenue"], f["result"]) for f in frames] == shown
 
 
 def test_reset_restores_initial_values_and_logs_it(client):

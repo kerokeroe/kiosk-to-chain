@@ -112,11 +112,10 @@ def simulate(request: Request, session: SessionDep, game: GameDep, days: FormStr
     extra: dict = {}
 
     def action() -> str:
-        start = queries.kpis(session, game)
         summary = game_service.simulate_days(session, game, parse_qty(days))
         extra["summary"] = summary
         # Day-by-day KPI so the screen can replay the run before showing the summary.
-        extra["frames"] = queries.sim_frames(session, game, summary.first_day, summary.last_day, start)
+        extra["frames"] = queries.sim_frames(session, game, summary.first_day, summary.last_day)
         return f"Просимулированы дни {summary.first_day}–{summary.last_day}. Итог адаптации — ниже."
 
     return _run(request, session, game, action, extra)
