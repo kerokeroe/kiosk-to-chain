@@ -151,3 +151,5 @@ button { font: inherit; cursor: pointer; }
 .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
 .bar-fill.bar-done { background: var(--pos); }
 .goal-cost { font-size: .75rem; color: var(--muted); }
+.info { display: inline-block; color: var(--muted); font-weight: 400; font-size: .9em; cursor: help; padding: 0 .15rem; }
+.info:focus { outline: 2px solid var(--accent); border-radius: 4px; }
