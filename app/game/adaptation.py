@@ -7,7 +7,7 @@ No signal -> params returned unchanged and no Change. Limits:
 - safety stock and reorder point move at most 20% per day and never below their minimum.
 
 Rules run in this order, each seeing the result of the previous one:
-  update_forecast (data) -> adapt_alpha -> adapt_safety_stock -> adapt_reorder_point -> adapt_order_qty
+  update_forecast (data: learns from sales, stock-out days only push it up) -> adapt_alpha -> adapt_safety_stock -> adapt_reorder_point -> adapt_order_qty
 """
 
 from collections.abc import Callable
@@ -87,6 +87,16 @@ class DayFacts:
     rule_enabled: bool = True  # the player's auto-order rule is on (off: forecast only)
     manual_weight: float = defaults.INITIAL_OVERRIDE_WEIGHT
 
+    @property
+    def sold(self) -> int:
+        """What the till recorded. The forecast learns from this, as a real shop would."""
+        return self.demand - self.lost
+
+    @property
+    def censored(self) -> bool:
+        """The shelf was empty at closing: sales are only a lower bound of demand."""
+        return self.leftover == 0
+
 
 @dataclass(frozen=True)
 class Change:
@@ -150,10 +160,22 @@ def _days(n: int) -> str:
 
 
 def update_forecast(p: AdaptParams, f: DayFacts) -> Result:
-    """Exponential smoothing: forecast += alpha x (demand - forecast).
-    Also keeps the smoothed error and the stock-out / leftover streaks, measured against
-    the forecast made BEFORE today (that's the forecast today's auto-order relied on)."""
-    error = abs(f.demand - p.forecast) / max(p.forecast, 1.0)
+    """Exponential smoothing on SALES: forecast += alpha x (sold - forecast).
+    Stock-out day (shelf empty at closing): demand was at least `sold`, true value unknown.
+    One-sided update: learn only if sales beat the forecast, never pull it down; the
+    error average skips the day too. Without this every stock-out would lower the forecast,
+    then the reorder point, and cause the next stock-out.
+    Also keeps the stock-out / leftover streaks; errors are measured against the forecast
+    made BEFORE today (that's the forecast today's auto-order relied on)."""
+    if f.censored and f.sold <= p.forecast:
+        forecast, error_avg = p.forecast, p.error_avg
+    else:
+        forecast = round(p.forecast + p.alpha * (f.sold - p.forecast), 3)
+        error_avg = p.error_avg
+        if not f.censored:
+            error = abs(f.sold - p.forecast) / max(p.forecast, 1.0)
+            # Average over roughly the last 5 days: one noisy day can't flip alpha alone.
+            error_avg = round(ERROR_MEMORY * p.error_avg + (1 - ERROR_MEMORY) * error, 4)
     if f.lost > 0:
         stockouts, leftovers = p.stockout_streak + 1, 0
     elif f.leftover >= LEFTOVER_DAYS_OF_STOCK * p.forecast:
@@ -162,9 +184,8 @@ def update_forecast(p: AdaptParams, f: DayFacts) -> Result:
         stockouts, leftovers = 0, 0
     new = replace(
         p,
-        forecast=round(p.forecast + p.alpha * (f.demand - p.forecast), 3),
-        # Average over roughly the last 5 days: one noisy day can't flip alpha alone.
-        error_avg=round(ERROR_MEMORY * p.error_avg + (1 - ERROR_MEMORY) * error, 4),
+        forecast=forecast,
+        error_avg=error_avg,
         stockout_streak=stockouts,
         leftover_streak=leftovers,
     )

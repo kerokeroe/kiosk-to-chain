@@ -63,6 +63,37 @@ def test_forecast_unchanged_when_demand_equals_forecast():
     assert new.forecast == 12.0
 
 
+def test_forecast_learns_from_sales_not_from_lost_customers():
+    new, _ = update_forecast(params(forecast=10.0), facts(demand=15, lost=0, leftover=5))
+    assert new.forecast == 11.5  # sold 15: 10 + 0.3 x (15 - 10)
+
+
+def test_stockout_day_with_sales_below_forecast_leaves_forecast_and_error_alone():
+    # 6 on the shelf, all sold, 6 more customers left: demand >= 6, true value unknown.
+    p = params(forecast=10.0, error_avg=0.25)
+    new, _ = update_forecast(p, facts(demand=12, lost=6, leftover=0))
+    assert new.forecast == 10.0  # plain smoothing on sales would give 10 + 0.3 x (6 - 10) = 8.8
+    assert new.error_avg == 0.25  # the day's error is unknown, so it does not count
+
+
+def test_stockout_day_with_sales_above_forecast_pushes_forecast_up():
+    new, _ = update_forecast(params(forecast=10.0, error_avg=0.25), facts(demand=13, lost=2, leftover=0))
+    assert new.forecast == 10.3  # sold 11 >= demand floor: 10 + 0.3 x (11 - 10)
+    assert new.error_avg == 0.25
+
+
+def test_shelf_emptied_exactly_counts_as_censored():
+    new, _ = update_forecast(params(forecast=10.0), facts(demand=7, lost=0, leftover=0))
+    assert new.forecast == 10.0  # sold 7 with an empty shelf: maybe more wanted
+
+
+def test_repeated_stockouts_do_not_drag_the_forecast_down():
+    p = params(forecast=10.0)
+    for _ in range(10):
+        p, _ = update_forecast(p, facts(demand=12, lost=6, leftover=0))
+    assert p.forecast == 10.0  # plain smoothing on sales would sink towards 6
+
+
 def test_streaks_count_stockouts_and_leftovers():
     p, _ = update_forecast(params(stockout_streak=1), facts(lost=3))
     assert (p.stockout_streak, p.leftover_streak) == (2, 0)
@@ -196,7 +227,7 @@ def test_order_qty_unchanged_without_manual_signal(f):
 
 def test_not_adaptive_updates_forecast_only():
     p = params(stockout_streak=5, error_avg=0.9)
-    new, changes = adapt_day(p, facts(demand=20, lost=8), adaptive=False)
+    new, changes = adapt_day(p, facts(demand=28, lost=8, leftover=0), adaptive=False)  # sold 20 > forecast 12
     assert changes == []
     assert (new.alpha, new.safety_stock, new.reorder_point) == (p.alpha, p.safety_stock, p.reorder_point)
     assert new.forecast != p.forecast
@@ -284,6 +315,6 @@ def test_adaptation_after_manual_setting_starts_from_the_new_value():
 
 def test_disabled_rule_updates_forecast_only():
     p = params(stockout_streak=5, error_avg=0.9)
-    new, changes = adapt_day(p, facts(demand=20, lost=8, manual_qty=50, rule_enabled=False))
+    new, changes = adapt_day(p, facts(demand=28, lost=8, leftover=0, manual_qty=50, rule_enabled=False))
     assert changes == [] and new.forecast != p.forecast
     assert (new.alpha, new.safety_stock, new.reorder_point, new.order_qty) == (p.alpha, p.safety_stock, p.reorder_point, p.order_qty)

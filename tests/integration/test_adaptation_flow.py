@@ -131,7 +131,7 @@ def test_disabled_rule_orders_nothing_and_does_not_adapt():
         )
         water = params_of(game, "water")
         assert (water.reorder_point, water.order_qty) == (rp, qty)
-        assert water.forecast_level != forecast  # demand is still observed
+        assert water.forecast_level == forecast  # empty shelf, no sales: nothing learned, no slide to zero
         logs = session.scalars(select(AdaptationLog.signal).where(AdaptationLog.product_id == "water")).all()
         assert logs == [adaptation.Signal.MANUAL_SETTING.value]  # only the switch-off itself
 
