@@ -280,6 +280,16 @@ def _day_report(session: Session, game: Game, day: int, customers: int) -> Day:
     return report
 
 
+def onboarding_step(session: Session, game: Game) -> int | None:
+    """First-day hint: 1 = buy stock, 2 = close the day. None after day 1."""
+    if game.current_day != 1:
+        return None
+    bought = session.scalar(
+        select(Operation.id).where(Operation.game_id == game.id, Operation.type == OperationType.DELIVERY).limit(1)
+    )
+    return 2 if bought else 1
+
+
 def total_revenue(session: Session, game: Game) -> int:
     return session.scalar(
         select(func.coalesce(func.sum(Operation.amount), 0)).where(

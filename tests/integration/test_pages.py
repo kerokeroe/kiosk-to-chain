@@ -21,3 +21,16 @@ def test_next_stage_shows_progress_bars(client):
     html = client.get("/").text
     assert html.count('role="progressbar"') == 2
     assert 'aria-label="Выручка"' in html and 'aria-valuenow="33"' in html  # cash 5 000 of 15 000
+
+
+def test_onboarding_banner_guides_the_first_day_and_then_disappears(client):
+    html = client.get("/").text
+    assert "Шаг 1:</b> закупите товар" in html
+    assert 'class="btn highlight" type="submit">Купить' in html
+
+    html = client.post("/actions/buy", data={"target": "1:water", "qty": "10"}).text
+    assert 'class="active"><b>Шаг 2:' in html
+    assert "btn-big highlight" in html  # "Next day" is the button to press now
+
+    html = client.post("/actions/next-day").text
+    assert "С чего начать" not in html and "highlight" not in html

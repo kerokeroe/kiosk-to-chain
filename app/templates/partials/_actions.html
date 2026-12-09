@@ -6,7 +6,7 @@
 {% endset %}
 <div class="actions-grid">
   <form class="form" hx-post="/actions/next-day" hx-target="#game-body" hx-swap="outerHTML">
-    <button class="btn btn-primary btn-big" type="submit">▶ Следующий день</button>
+    <button class="btn btn-primary btn-big {{ 'highlight' if onboarding == 2 }}" type="submit">▶ Следующий день</button>
     <span class="info" tabindex="0" title="Покупатели, аренда и зарплата, вечером — автозаказ по правилам." aria-label="Покупатели, аренда и зарплата, вечером — автозаказ по правилам.">ⓘ</span>
   </form>
 
@@ -20,7 +20,7 @@
     <b>Закупка</b>
     <select name="target" aria-label="Товар">{{ targets }}</select>
     <input type="number" name="qty" min="1" value="10" required aria-label="Количество"> шт.
-    <button class="btn" type="submit">Купить</button>
+    <button class="btn {{ 'highlight' if onboarding == 1 }}" type="submit">Купить</button>
   </form>
 
   <form class="form" hx-post="/actions/price" hx-target="#game-body" hx-swap="outerHTML">

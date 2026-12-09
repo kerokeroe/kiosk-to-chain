@@ -7,6 +7,17 @@
 
 {% if flash %}<div class="flash {{ 'flash-error' if flash_error else 'flash-ok' }}" role="status">{{ flash }}</div>{% endif %}
 
+{% if onboarding %}
+<section class="onboarding" aria-label="С чего начать">
+  <b>С чего начать:</b>
+  <ol>
+    <li class="{{ 'active' if onboarding == 1 else 'done' }}"><b>Шаг 1:</b> закупите товар (блок «Действия» → «Закупка»)</li>
+    <li class="{{ 'active' if onboarding == 2 }}"><b>Шаг 2:</b> нажмите «▶ Следующий день»</li>
+    <li><b>Шаг 3:</b> нажмите «⏩ Симулировать 30 дней» и посмотрите итог адаптации</li>
+  </ol>
+</section>
+{% endif %}
+
 <section class="stages" aria-label="Стадии развития">
   {% for stage in STAGE_ORDER %}
   <div class="stage {% if stage_index(stage) < stage_index(game.stage) %}done{% elif stage == game.stage %}current{% endif %}">

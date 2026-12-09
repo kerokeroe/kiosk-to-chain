@@ -8,7 +8,7 @@ from app.models import Game
 from app.routers.deps import GameDep, SessionDep
 from app.routers.partials import recent_events
 from app.services import queries
-from app.services.game_service import upgrade_status
+from app.services.game_service import onboarding_step, upgrade_status
 from app.web import templates
 
 router = APIRouter(default_response_class=HTMLResponse)
@@ -20,6 +20,7 @@ def game_context(session: Session, game: Game, flash: str = "", error: bool = Fa
         "game": game,
         "kpis": queries.kpis(session, game),
         "upgrade": upgrade_status(session, game),
+        "onboarding": onboarding_step(session, game),
         "stock_rows": queries.list_stock(game),
         "ops": queries.list_operations(session, game.id),
         "checks": queries.reconcile(session, game),
