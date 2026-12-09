@@ -14,7 +14,7 @@
   </tbody>
 </table>
 </div>
-<form class="form" hx-post="/actions/reset-adaptation" hx-target="#game-body" hx-swap="outerHTML"
+<form class="form" hx-post="/actions/reset-adaptation" hx-target="#game-body" hx-swap="morph:outerHTML transition:true"
       hx-confirm="Вернуть все параметры адаптации к исходным значениям? Прошлые операции не изменятся.">
   <button class="btn" type="submit">↺ Сбросить адаптацию</button>
 </form>

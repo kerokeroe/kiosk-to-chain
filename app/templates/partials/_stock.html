@@ -17,7 +17,7 @@
           <summary class="btn btn-small rule-toggle {{ 'rule-off' if not row.params.rule_enabled }}">
             ⚙ Автозаказ: {% if row.params.rule_enabled %}если &lt; {{ row.params.reorder_point }} → {{ row.params.order_qty }} шт.{% else %}выключен{% endif %}
           </summary>
-          <form class="rule-form" hx-post="/actions/rule" hx-target="#game-body" hx-swap="outerHTML"
+          <form class="rule-form" hx-post="/actions/rule" hx-target="#game-body" hx-swap="morph:outerHTML transition:true"
                 aria-label="Автозаказ: {{ row.product.name }}">
             <input type="hidden" name="target" value="{{ row.outlet.id }}:{{ row.product.id }}">
             <label><input type="checkbox" name="enabled" value="1" {{ 'checked' if row.params.rule_enabled }}> вкл</label>

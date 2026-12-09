@@ -64,6 +64,7 @@
 
   function countUp(el, from, to, ms) {
     const kind = el.dataset.format, start = performance.now();
+    el.textContent = format(from, kind); // no flash of the final value before the first frame
     const step = (now) => {
       const t = Math.min(1, (now - start) / ms), eased = 1 - Math.pow(1 - t, 3);
       el.textContent = format(t < 1 ? from + (to - from) * eased : to, kind);
@@ -93,31 +94,36 @@
   }
 
   // --- Toast: success messages and the day receipt leave by themselves ----------------
-  // Errors stay until closed: the player has to read what went wrong.
+  // Errors stay until closed: the player has to read what went wrong. One module-level
+  // timer, because morphing keeps the same toast element between actions.
   const TOAST_MS = 4000;
-  function autoDismiss(root) {
-    const toast = root.querySelector(".toast.flash-ok");
+  let toastTimer;
+  const okToast = () => document.querySelector(".toast.flash-ok");
+  function leaveToast() {
+    const toast = okToast();
     if (!toast) return;
-    let timer;
-    const leave = () => {
-      if (reducedMotion()) { toast.remove(); return; }
-      toast.classList.add("is-leaving");
-      toast.addEventListener("animationend", () => toast.remove(), { once: true });
-    };
-    const arm = () => { clearTimeout(timer); timer = setTimeout(leave, TOAST_MS); };
-    toast.addEventListener("mouseenter", () => clearTimeout(timer)); // reading it: hold
-    toast.addEventListener("mouseleave", arm);
-    arm();
+    if (reducedMotion()) { toast.remove(); return; }
+    toast.classList.add("is-leaving");
+    toast.addEventListener("animationend", () => { if (toast.classList.contains("is-leaving")) toast.remove(); }, { once: true });
   }
+  function armToast() {
+    clearTimeout(toastTimer);
+    if (okToast()) toastTimer = setTimeout(leaveToast, TOAST_MS);
+  }
+  document.addEventListener("mouseover", (e) => { if (e.target.closest && e.target.closest(".toast.flash-ok")) clearTimeout(toastTimer); });
+  document.addEventListener("mouseout", (e) => { if (e.target.closest && e.target.closest(".toast.flash-ok")) armToast(); });
 
   document.addEventListener("htmx:beforeSwap", (e) => {
     if (e.detail.target && e.detail.target.id === "game-body") before = snapshot(e.detail.target);
   });
-  document.addEventListener("htmx:afterSettle", () => {
+  // afterSwap, not afterSettle: with a View Transition the settle comes later and the
+  // new numbers would flash for a moment before counting from the old ones.
+  document.addEventListener("htmx:afterSwap", (e) => {
     const body = document.getElementById("game-body");
-    if (before && body) animateChanges(body, before);
+    if (!body || e.detail.target !== body) return;
+    if (before) animateChanges(body, before);
     before = null;
-    if (body) autoDismiss(body);
+    armToast();
   });
 
   // --- Keyboard: Space or -> closes the day -------------------------------------------
