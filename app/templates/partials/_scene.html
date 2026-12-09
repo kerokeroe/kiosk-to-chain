@@ -15,7 +15,7 @@
            {%- if sh %} data-emoji="{{ p.emoji }}" data-sold="{{ sh.sold }}" data-auto="{{ sh.auto }}"{% if sh.out %} data-out{% endif %}{% endif %}>
         <div class="shelf-goods">{{ p.emoji * ([item.quantity, 8]|min) if item.quantity else "пусто" }}</div>
         <div class="shelf-label">{{ p.name }}</div>
-        <div class="shelf-meta"><b data-key="shelf-{{ outlet.id }}-{{ item.product_id }}" data-count="{{ item.quantity }}" data-format="int">{{ item.quantity }}</b> шт. · {{ item.sell_price|rub }}</div>
+        <div class="shelf-meta"><b data-key="shelf-{{ outlet.id }}-{{ item.product_id }}" data-count="{{ item.quantity }}" data-format="int">{{ item.quantity }}</b> шт. · <span data-key="shelf-price-{{ outlet.id }}-{{ item.product_id }}" data-count="{{ item.sell_price }}" data-format="rub">{{ item.sell_price|rub }}</span></div>
       </div>
       {% endfor %}
     </div>

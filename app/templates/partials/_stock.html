@@ -8,8 +8,8 @@
     <tr>
       <td data-label="Точка">{{ row.outlet.name }}</td>
       <td class="cell-title">{{ row.product.emoji }} {{ row.product.name }}</td>
-      <td data-label="Остаток" class="num {% if row.item.quantity == 0 %}warn{% endif %}">{{ row.item.quantity }}{% if row.item.quantity == 0 %} <span class="small">пусто</span>{% endif %}</td>
-      <td data-label="Цена продажи" class="num">{{ row.item.sell_price|rub }}</td>
+      <td data-label="Остаток" class="num {% if row.item.quantity == 0 %}warn{% endif %}"><span data-key="stock-{{ row.outlet.id }}-{{ row.product.id }}" data-count="{{ row.item.quantity }}" data-format="int">{{ row.item.quantity }}</span>{% if row.item.quantity == 0 %} <span class="small">пусто</span>{% endif %}</td>
+      <td data-label="Цена продажи" class="num"><span data-key="price-{{ row.outlet.id }}-{{ row.product.id }}" data-count="{{ row.item.sell_price }}" data-format="rub">{{ row.item.sell_price|rub }}</span></td>
       <td data-label="Закупка" class="num">{{ row.product.unit_cost|rub }}</td>
       <td data-label="Автозаказ">
         {% if row.params %}
