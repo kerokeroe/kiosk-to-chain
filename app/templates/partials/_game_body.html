@@ -21,7 +21,7 @@
     </dl>
   </div>
   {% else %}
-  <span>{{ flash }}</span>
+  <span>{% if flash_error %}<b>Ошибка.</b> {% endif %}{{ flash }}</span>
   {% endif %}
   <button class="toast-close" type="button" aria-label="Закрыть" hx-on:click="this.parentElement.remove()">×</button>
 </div>
@@ -40,9 +40,10 @@
 {% endif %}
 
 <section class="stages" aria-label="Стадии развития">
+  <div class="stages-stripe" aria-hidden="true"></div>
   {% for stage in STAGE_ORDER %}
   <div class="stage {% if stage_index(stage) < stage_index(game.stage) %}done{% elif stage == game.stage %}current{% endif %}" data-stage-card="{{ stage.value }}">
-    <div class="stage-name">{{ STAGE_LABELS[stage] }}</div>
+    <div class="stage-name">{% if stage == game.stage %}<span class="stage-marker" aria-hidden="true">■</span> {% endif %}{{ STAGE_LABELS[stage] }}{% if stage == game.stage %}<span class="visually-hidden"> (сейчас)</span>{% endif %}</div>
     <div class="stage-unlocks">{{ STAGE_UNLOCKS[stage] }}</div>
     {# Every goal is rendered in the card it leads to; only the current one is visible.
        The others are there for the "Simulate" replay, which walks through the stages. #}
@@ -79,7 +80,7 @@
 
 <div class="layout">
   <div class="col-main">
-    <section class="card">
+    <section class="card" id="actions-card" tabindex="-1">
       <h2>Действия</h2>
       {% include "partials/_actions.html" %}
     </section>
@@ -92,11 +93,13 @@
     <section class="card" id="stock-card">
       <h2>Склад и цены</h2>
       <form class="filters" hx-get="/partials/stock" hx-target="#stock-table" hx-trigger="input delay:300ms, change">
-        <input type="search" name="q" placeholder="Поиск товара…" aria-label="Поиск товара">
-        <select name="outlet" aria-label="Точка">
+        <label class="field"><span class="field-label">Товар</span>
+          <input type="search" name="q" placeholder="Поиск товара…"></label>
+        <label class="field"><span class="field-label">Точка</span>
+        <select name="outlet">
           <option value="">Все точки</option>
           {% for o in game.outlets %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
-        </select>
+        </select></label>
       </form>
       <div id="stock-table">{% with rows = stock_rows %}{% include "partials/_stock.html" %}{% endwith %}</div>
     </section>
@@ -104,15 +107,18 @@
     <section class="card">
       <h2>Журнал операций</h2>
       <form id="ops-filters" class="filters" hx-get="/partials/operations" hx-target="#ops-table" hx-trigger="input delay:300ms, change">
-        <input type="search" name="q" placeholder="Товар или комментарий…" aria-label="Поиск по операциям">
-        <select name="type" aria-label="Тип операции">
+        <label class="field"><span class="field-label">Поиск</span>
+          <input type="search" name="q" placeholder="Товар или комментарий…"></label>
+        <label class="field"><span class="field-label">Тип</span>
+        <select name="type">
           <option value="">Все типы</option>
           {% for t in OPERATION_TYPES %}<option value="{{ t.value }}">{{ OPERATION_LABELS[t] }}</option>{% endfor %}
-        </select>
-        <select name="outlet" aria-label="Точка">
+        </select></label>
+        <label class="field"><span class="field-label">Точка</span>
+        <select name="outlet">
           <option value="">Все точки</option>
           {% for o in game.outlets %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
-        </select>
+        </select></label>
       </form>
       <div id="ops-table">{% include "partials/_operations.html" %}</div>
     </section>

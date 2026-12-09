@@ -13,7 +13,7 @@
       <div class="shelf {% if item.quantity == 0 %}empty{% endif %}" id="shelf-{{ outlet.id }}-{{ item.product_id }}"
            title="{{ p.name }}: {{ item.quantity }} шт. по {{ item.sell_price|rub }}"
            {%- if sh %} data-emoji="{{ p.emoji }}" data-sold="{{ sh.sold }}" data-auto="{{ sh.auto }}"{% if sh.out %} data-out{% endif %}{% endif %}>
-        <div class="shelf-goods">{{ p.emoji * ([item.quantity, 8]|min) if item.quantity else "—" }}</div>
+        <div class="shelf-goods">{{ p.emoji * ([item.quantity, 8]|min) if item.quantity else "пусто" }}</div>
         <div class="shelf-label">{{ p.name }}</div>
         <div class="shelf-meta"><b data-key="shelf-{{ outlet.id }}-{{ item.product_id }}" data-count="{{ item.quantity }}" data-format="int">{{ item.quantity }}</b> шт. · {{ item.sell_price|rub }}</div>
       </div>

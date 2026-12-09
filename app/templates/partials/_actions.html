@@ -17,25 +17,31 @@
   </form>
 
   <form class="form" hx-post="/actions/buy" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
-    <b>Закупка</b>
-    <select name="target" aria-label="Товар">{{ targets }}</select>
-    <input type="number" name="qty" min="1" value="10" required aria-label="Количество"> шт.
+    <b class="form-title">Закупка</b>
+    <label class="field field-grow"><span class="field-label">Товар</span>
+      <select name="target">{{ targets }}</select></label>
+    <label class="field"><span class="field-label">Количество, шт.</span>
+      <input type="number" name="qty" min="1" value="10" required></label>
     <button class="btn {{ 'highlight' if onboarding == 1 }}" type="submit">Купить</button>
   </form>
 
   <form class="form" hx-post="/actions/price" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
-    <b>Цена</b>
-    <select name="target" aria-label="Товар">{{ targets }}</select>
-    <input type="text" inputmode="decimal" name="price" placeholder="55,00" required aria-label="Новая цена, ₽"> ₽
+    <b class="form-title">Цена</b>
+    <label class="field field-grow"><span class="field-label">Товар</span>
+      <select name="target">{{ targets }}</select></label>
+    <label class="field"><span class="field-label">Новая цена, ₽</span>
+      <input type="text" inputmode="decimal" name="price" placeholder="55,00" required></label>
     <button class="btn" type="submit">Изменить</button>
   </form>
 
   <form class="form" hx-post="/actions/withdraw" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
-    <b>Вывод владельцу</b>
-    <select name="outlet" aria-label="Точка">
+    <b class="form-title">Вывод владельцу</b>
+    <label class="field field-grow"><span class="field-label">Из кассы точки</span>
+    <select name="outlet">
       {% for o in game.outlets %}<option value="{{ o.id }}">{{ o.name }} ({{ o.cash|rub }})</option>{% endfor %}
-    </select>
-    <input type="text" inputmode="decimal" name="amount" placeholder="1000" required aria-label="Сумма, ₽"> ₽
+    </select></label>
+    <label class="field"><span class="field-label">Сумма, ₽</span>
+      <input type="text" inputmode="decimal" name="amount" placeholder="1000" required></label>
     <button class="btn" type="submit" title="Деньги уходят в «карман владельца». Это не расход магазина.">Вывести</button>
   </form>
 </div>

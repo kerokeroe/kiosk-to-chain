@@ -2,7 +2,7 @@
 <div class="recon {{ 'ok' if check.ok else 'bad' }}">
   <div class="recon-head">{{ '✅' if check.ok else '❌' }} {{ check.outlet.name }}</div>
   <table class="table compact">
-    <thead><tr><th></th><th class="num">Сейчас</th><th class="num">По журналу</th></tr></thead>
+    <thead><tr><th scope="col">Показатель</th><th class="num">Сейчас</th><th class="num">По журналу</th></tr></thead>
     <tbody>
       <tr><td>Касса</td><td class="num">{{ check.cash|rub }}</td><td class="num">{{ check.journal_cash|rub }}</td></tr>
       {% for s in check.stock %}

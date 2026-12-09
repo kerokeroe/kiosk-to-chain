@@ -1,4 +1,4 @@
-<ul class="feed">
+<ul class="feed" tabindex="0" aria-label="Лента событий, новые сверху">
   {% for e in events %}
   <li class="event event-{{ e.kind.value }}" data-id="{{ e.id }}"><span class="event-icon" aria-hidden="true">{{ EVENT_ICONS[e.kind] }}</span><span class="event-day">д.{{ e.day_number }}</span> {{ e.message }}</li>
   {% else %}

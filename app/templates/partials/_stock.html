@@ -1,4 +1,4 @@
-<div class="table-wrap">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Склад и цены (таблица прокручивается)">
 <table class="table">
   <thead>
     <tr><th>Точка</th><th>Товар</th><th class="num">Остаток</th><th class="num">Цена продажи</th><th class="num">Закупка</th><th>⚙ Автозаказ <span class="info" tabindex="0" title="Правило: если остаток к вечеру меньше порога, заказать указанное количество. Ваши значения станут новой базой, дальше адаптация меняет их в тех же пределах." aria-label="Как работает автозаказ">ⓘ</span></th></tr>
@@ -8,7 +8,7 @@
     <tr>
       <td>{{ row.outlet.name }}</td>
       <td>{{ row.product.emoji }} {{ row.product.name }}</td>
-      <td class="num {% if row.item.quantity == 0 %}neg{% endif %}">{{ row.item.quantity }}</td>
+      <td class="num {% if row.item.quantity == 0 %}warn{% endif %}">{{ row.item.quantity }}{% if row.item.quantity == 0 %} <span class="small">пусто</span>{% endif %}</td>
       <td class="num">{{ row.item.sell_price|rub }}</td>
       <td class="num">{{ row.product.unit_cost|rub }}</td>
       <td>
@@ -20,9 +20,11 @@
           <form class="rule-form" hx-post="/actions/rule" hx-target="#game-body" hx-swap="morph:outerHTML transition:true"
                 aria-label="Автозаказ: {{ row.product.name }}">
             <input type="hidden" name="target" value="{{ row.outlet.id }}:{{ row.product.id }}">
-            <label><input type="checkbox" name="enabled" value="1" {{ 'checked' if row.params.rule_enabled }}> вкл</label>
-            если &lt; <input type="number" name="reorder_point" min="5" max="500" value="{{ row.params.reorder_point }}" aria-label="Порог">
-            → заказать <input type="number" name="order_qty" min="1" max="1000" value="{{ row.params.order_qty }}" aria-label="Количество">
+            <label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if row.params.rule_enabled }}> включён</label>
+            <label class="field"><span class="field-label">Если остаток меньше</span>
+              <input type="number" name="reorder_point" min="5" max="500" value="{{ row.params.reorder_point }}"></label>
+            <label class="field"><span class="field-label">Заказать, шт.</span>
+              <input type="number" name="order_qty" min="1" max="1000" value="{{ row.params.order_qty }}"></label>
             <button class="btn btn-small" type="submit">Сохранить</button>
           </form>
         </details>

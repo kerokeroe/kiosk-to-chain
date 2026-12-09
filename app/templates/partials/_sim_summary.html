@@ -6,7 +6,7 @@
     · Выручка {{ summary.revenue|rub }} · Результат {{ summary.profit|signed_rub }}
   </p>
   <h3>Параметры автозаказа: было → стало</h3>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Параметры автозаказа: было и стало (таблица прокручивается)">
   <table class="table compact">
     <thead><tr><th>Точка / товар</th><th class="num">Прогноз, шт./день</th><th class="num">alpha</th><th class="num" title="Страховой запас хранится дробным (например 2,4), чтобы шаг ±20% работал и на малых числах: 20% от 2 шт. — это 0,4. В порог автозаказа он входит с округлением вверх.">Страх. запас, шт. ⓘ</th><th class="num">Порог</th><th class="num">Кол-во</th></tr></thead>
     <tbody>
