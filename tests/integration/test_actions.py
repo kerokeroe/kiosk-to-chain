@@ -95,3 +95,14 @@ def test_wrong_input_returns_a_visible_error_toast(client):
     assert 'role="alert"' in r.text and "Порог: от 5 до 500 шт." in r.text
     r = client.post("/actions/buy", data={"target": "1:water", "qty": "5"})
     assert 'class="flash toast flash-ok" role="status"' in r.text
+
+
+def test_withdraw_more_than_cash_is_rejected_with_a_visible_message(client):
+    """#4: clear error, nothing changes; withdrawing exactly everything still works."""
+    r = client.post("/actions/withdraw", data={"outlet": "1", "amount": "5001"})
+    assert 'role="alert"' in r.text
+    assert "Нельзя вывести 5 001 ₽: в кассе только 5 000 ₽" in r.text
+    assert "Вывод" not in client.get("/partials/operations?type=withdrawal").text.split("<tbody>")[1]
+
+    r = client.post("/actions/withdraw", data={"outlet": "1", "amount": "5000"})
+    assert 'role="status"' in r.text and "касса 5 000 ₽ → 0 ₽" in r.text
