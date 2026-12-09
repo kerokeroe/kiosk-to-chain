@@ -40,5 +40,71 @@
     document.getElementById("intro-start").focus();
   }
 
-  document.addEventListener("DOMContentLoaded", setupIntro);
+  // --- Animate what an action changed -------------------------------------------------
+  // Before htmx replaces the game body we remember the old numbers, bar widths and the
+  // newest event; after the swap we animate from the old state to the new one.
+  const NNBSP = "\u202f", NBSP = "\u00a0";
+  function format(value, kind) {
+    if (kind === "day") return String(Math.round(value)).padStart(3, "0");
+    if (kind === "units") return `${Math.round(value)} шт.`;
+    const sign = value < 0 ? "−" : (kind === "signed" && value > 0 ? "+" : "");
+    const abs = Math.abs(Math.round(value));
+    const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, NNBSP);
+    return `${sign}${whole},${String(abs % 100).padStart(2, "0")}${NBSP}₽`;
+  }
+
+  let before = null;
+  function snapshot(root) {
+    const counts = {}, bars = {};
+    root.querySelectorAll("[data-key]").forEach((el) => { counts[el.dataset.key] = Number(el.dataset.count); });
+    root.querySelectorAll("[data-bar]").forEach((el) => { bars[el.dataset.bar] = el.style.width; });
+    const ids = [...root.querySelectorAll(".feed [data-id]")].map((el) => Number(el.dataset.id));
+    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0 };
+  }
+
+  function countUp(el, from, to, ms) {
+    const kind = el.dataset.format, start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / ms), eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = format(t < 1 ? from + (to - from) * eased : to, kind);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function animateChanges(root, old) {
+    if (reducedMotion()) return;
+    root.querySelectorAll("[data-key]").forEach((el) => {
+      const from = old.counts[el.dataset.key], to = Number(el.dataset.count);
+      if (from !== undefined && from !== to) countUp(el, from, to, 700);
+    });
+    root.querySelectorAll("[data-bar]").forEach((el) => {
+      const target = el.style.width, from = old.bars[el.dataset.bar] ?? "0%";
+      if (from === target) return;
+      el.style.transition = "none";
+      el.style.width = from;
+      void el.offsetWidth; // apply the old width before transitioning to the new one
+      el.style.transition = "";
+      el.style.width = target;
+    });
+    root.querySelectorAll(".feed [data-id]").forEach((el) => {
+      if (Number(el.dataset.id) > old.lastEvent) el.classList.add("is-new");
+    });
+  }
+
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    if (e.detail.target && e.detail.target.id === "game-body") before = snapshot(e.detail.target);
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    const body = document.getElementById("game-body");
+    if (before && body) animateChanges(body, before);
+    before = null;
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setupIntro();
+    // Bars fill from zero once, on page load.
+    const body = document.getElementById("game-body");
+    if (body) animateChanges(body, { counts: {}, bars: {}, lastEvent: Infinity });
+  });
 })();

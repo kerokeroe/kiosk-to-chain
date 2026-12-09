@@ -1,7 +1,7 @@
 <div id="game-body">
 <div class="daybar">
   <span class="pill">{{ game.name }}</span>
-  <span class="pill">ДЕНЬ <b>{{ "%03d"|format(game.current_day) }}</b></span>
+  <span class="pill">ДЕНЬ <b data-count="{{ game.current_day }}" data-key="day" data-format="day">{{ "%03d"|format(game.current_day) }}</b></span>
   <span class="pill stage-{{ game.stage.value }}">{{ STAGE_LABELS[game.stage] }}</span>
 </div>
 
@@ -52,7 +52,7 @@
       <div class="goal-row">
         <div class="goal-label"><span>{{ label }}</span><span>{{ now|rub }} / {{ need|rub }}</span></div>
         <div class="bar" role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct|round|int }}">
-          <div class="bar-fill {{ 'bar-done' if now >= need }}" style="width: {{ '%.0f'|format(pct) }}%"></div>
+          <div class="bar-fill {{ 'bar-done' if now >= need }}" data-bar="{{ stage.value }}-{{ label }}" style="width: {{ '%.0f'|format(pct) }}%"></div>
         </div>
       </div>
       {% endfor %}

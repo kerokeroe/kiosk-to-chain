@@ -222,3 +222,11 @@ body { overflow-anchor: none; }
 .intro-actions { display: flex; gap: .75rem; margin-top: 1.25rem; }
 .intro .btn { font-size: 1rem; padding: .55rem 1.2rem; }
 .intro .btn:not(.btn-primary) { background: transparent; color: #E9ECE4; border-color: #59614F; }
+
+/* Motion that answers an action (switched off for reduced motion) */
+.bar-fill { transition: width .8s ease-out; }
+.feed .event.is-new { animation: event-in .5s ease-out both; }
+@keyframes event-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill, .feed .event.is-new, .highlight { transition: none; animation: none; }
+}
