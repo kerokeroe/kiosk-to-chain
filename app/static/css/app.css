@@ -415,9 +415,12 @@ input[type=checkbox]:active { transform: scale(.9); }
   mask:
     conic-gradient(from 135deg at top, transparent, black 1deg 89deg, transparent 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
     conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
-  animation: receipt-print 400ms var(--ease-out) both;
+  /* Two layers: the paper is printed top to bottom in 400 ms (ease-out), and it drops in on the
+     spring curve, so it overshoots by a hair and settles like paper leaving a till. */
+  animation: receipt-print 400ms var(--ease-out) both, receipt-drop var(--dur-spring) var(--spring) both;
 }
-@keyframes receipt-print { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes receipt-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes receipt-drop { from { transform: translateY(-18px); } to { transform: none; } }
 /* Header row: title and the close button share one grid row; dashed rules run edge to edge. */
 .receipt-head {
   display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem;

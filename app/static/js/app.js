@@ -96,7 +96,11 @@
       anim.finished.then(() => flips.delete(anim), () => flips.delete(anim));
     });
   }
-  document.addEventListener("pointerdown", () => flips.forEach((a) => a.finish()), true);
+  // Any click skips motion in progress: row slides and the receipt being printed.
+  document.addEventListener("pointerdown", () => {
+    flips.forEach((a) => a.finish());
+    document.querySelectorAll(".receipt").forEach((el) => el.getAnimations().forEach((a) => a.finish()));
+  }, true);
 
   // ease-out quint: close to cubic-bezier(0.22, 1, 0.36, 1), the --ease-out curve.
   const easeOut = (t) => 1 - Math.pow(1 - t, 5);
