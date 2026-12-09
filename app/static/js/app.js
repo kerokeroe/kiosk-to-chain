@@ -47,6 +47,7 @@
   function format(value, kind) {
     if (kind === "day") return String(Math.round(value)).padStart(3, "0");
     if (kind === "units") return `${Math.round(value)} шт.`;
+    if (kind === "int") return String(Math.round(value));
     const sign = value < 0 ? "−" : (kind === "signed" && value > 0 ? "+" : "");
     const abs = Math.abs(Math.round(value));
     const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, NNBSP);
@@ -59,7 +60,7 @@
     root.querySelectorAll("[data-key]").forEach((el) => { counts[el.dataset.key] = Number(el.dataset.count); });
     root.querySelectorAll("[data-bar]").forEach((el) => { bars[el.dataset.bar] = el.style.width; });
     const ids = [...root.querySelectorAll(".feed [data-id]")].map((el) => Number(el.dataset.id));
-    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0 };
+    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage };
   }
 
   function countUp(el, from, to, ms) {
@@ -93,6 +94,66 @@
     });
   }
 
+  // --- The scene plays the closed day ----------------------------------------------
+  // The server marks shelves with what happened today (data-sold, data-auto, data-out) and
+  // outlets with the till takings (data-revenue). Order: customers buy, the till rings,
+  // an empty shelf blinks red, then the evening truck brings the auto-order.
+  const TRUCK_ARRIVES_MS = 900;
+  function spawn(parent, cls, text, ms) {
+    const el = document.createElement("span");
+    el.className = cls;
+    el.textContent = text;
+    el.setAttribute("aria-hidden", "true");
+    parent.append(el);
+    setTimeout(() => el.remove(), ms);
+    return el;
+  }
+
+  function playScene(root) {
+    root.querySelectorAll(".outlet").forEach((outlet) => {
+      const revenue = Number(outlet.dataset.revenue || 0);
+      if (revenue > 0) {
+        // Inside the head, not the cash span: the count-up rewrites the span's text.
+        const cash = outlet.querySelector(".outlet-cash");
+        spawn(cash.parentElement, "cash-float", format(revenue, "signed"), 1400).style.right = `${cash.offsetWidth + 10}px`;
+      }
+      let truck = false;
+      outlet.querySelectorAll(".shelf[data-sold]").forEach((shelf) => {
+        const sold = Number(shelf.dataset.sold), auto = Number(shelf.dataset.auto);
+        const goods = shelf.querySelector(".shelf-goods");
+        if (sold > 0) spawn(goods, "sold-ghost", shelf.dataset.emoji.repeat(Math.min(sold, 8)), 900);
+        if (shelf.hasAttribute("data-out")) shelf.classList.add("is-out");
+        if (auto > 0) {
+          truck = true;
+          goods.classList.add("is-waiting"); // the delivered goods appear when the truck arrives
+          setTimeout(() => { goods.classList.remove("is-waiting"); shelf.classList.add("is-restocked"); }, TRUCK_ARRIVES_MS);
+        }
+        setTimeout(() => shelf.classList.remove("is-out", "is-restocked"), 2000);
+      });
+      if (truck) spawn(outlet, "truck", "🚚", 1600);
+    });
+  }
+
+  function celebrateStage(root) {
+    const card = root.querySelector(`[data-stage-card="${root.dataset.stage}"]`);
+    if (card) {
+      card.classList.add("is-reached");
+      setTimeout(() => card.classList.remove("is-reached"), 1600);
+    }
+    const layer = document.createElement("div");
+    layer.className = "confetti";
+    layer.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 36; i++) {
+      const bit = document.createElement("i");
+      bit.style.left = `${Math.random() * 100}%`;
+      bit.style.animationDelay = `${Math.random() * 0.4}s`;
+      bit.style.setProperty("--drift", `${(Math.random() - 0.5) * 160}px`);
+      layer.append(bit);
+    }
+    document.body.append(layer);
+    setTimeout(() => layer.remove(), 2400);
+  }
+
   // --- Toast: success messages and the day receipt leave by themselves ----------------
   // Errors stay until closed: the player has to read what went wrong. One module-level
   // timer, because morphing keeps the same toast element between actions.
@@ -121,7 +182,13 @@
   document.addEventListener("htmx:afterSwap", (e) => {
     const body = document.getElementById("game-body");
     if (!body || e.detail.target !== body) return;
-    if (before) animateChanges(body, before);
+    if (before) {
+      animateChanges(body, before);
+      if (!reducedMotion()) {
+        playScene(body);
+        if (before.stage && before.stage !== body.dataset.stage) celebrateStage(body);
+      }
+    }
     before = null;
     armToast();
   });

@@ -15,7 +15,7 @@ router = APIRouter(default_response_class=HTMLResponse)
 
 
 def game_context(
-    session: Session, game: Game, flash: str = "", error: bool = False, summary=None, receipt=None
+    session: Session, game: Game, flash: str = "", error: bool = False, summary=None, receipt=None, effects=None
 ) -> dict:
     """Everything the game body shows. Actions re-render the whole body with a flash message."""
     return {
@@ -31,6 +31,7 @@ def game_context(
         "why": queries.why_log(session, game.id),
         "summary": summary,
         "receipt": receipt,  # daily report shown as a till receipt right after "Next day"
+        "effects": effects or {},  # what happened on the shelves today: drives the scene animation
         "flash": flash,
         "flash_error": error,
     }

@@ -1,4 +1,4 @@
-<div id="game-body">
+<div id="game-body" data-stage="{{ game.stage.value }}">
 <div class="daybar">
   <span class="pill">{{ game.name }}</span>
   <span class="pill">ДЕНЬ <b data-count="{{ game.current_day }}" data-key="day" data-format="day">{{ "%03d"|format(game.current_day) }}</b></span>
@@ -41,7 +41,7 @@
 
 <section class="stages" aria-label="Стадии развития">
   {% for stage in STAGE_ORDER %}
-  <div class="stage {% if stage_index(stage) < stage_index(game.stage) %}done{% elif stage == game.stage %}current{% endif %}">
+  <div class="stage {% if stage_index(stage) < stage_index(game.stage) %}done{% elif stage == game.stage %}current{% endif %}" data-stage-card="{{ stage.value }}">
     <div class="stage-name">{{ STAGE_LABELS[stage] }}</div>
     <div class="stage-unlocks">{{ STAGE_UNLOCKS[stage] }}</div>
     {% if upgrade.goal and stage == upgrade.goal.next_stage %}

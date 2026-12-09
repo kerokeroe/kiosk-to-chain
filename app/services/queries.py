@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.game import adaptation
 from app.game.catalog import PRODUCTS, PRODUCTS_BY_ID, Product
-from app.game.domain import OperationType
+from app.game.domain import OperationType, Source
 from app.models import AdaptationLog, AdaptationParams, Game, Operation, OperationLine, Outlet, StockItem
 
 # Types that count as running expenses in the period result.
@@ -168,6 +168,59 @@ def reconcile(session: Session, game: Game) -> list[OutletCheck]:
             )
         checks.append(check)
     return checks
+
+
+@dataclass
+class ShelfEffect:
+    sold: int = 0  # units customers took today
+    auto: int = 0  # units the evening auto-order brought
+    out: bool = False  # the shelf was empty after the day's sales
+
+
+@dataclass
+class OutletEffect:
+    revenue: int = 0  # kopecks taken at the till today
+    shelves: dict[str, ShelfEffect] = field(default_factory=dict)
+
+
+def day_effects(session: Session, game: Game, day: int) -> dict[int, OutletEffect]:
+    """What happened on each shelf during a closed day, read back from the journal.
+    Only for the scene animation: sales, the auto-order and empty shelves."""
+    effects = {o.id: OutletEffect() for o in game.outlets}
+    rows = session.execute(
+        select(Operation.outlet_id, Operation.type, Operation.source, Operation.amount, Operation.id, OperationLine)
+        .join(OperationLine, OperationLine.operation_id == Operation.id, isouter=True)
+        .where(
+            Operation.game_id == game.id,
+            Operation.day_number == day,
+            Operation.type.in_((OperationType.SALE, OperationType.DELIVERY)),
+        )
+    ).all()
+    counted_sales: set[int] = set()
+    for outlet_id, op_type, source, amount, op_id, line in rows:
+        effect = effects.setdefault(outlet_id, OutletEffect())
+        if op_type == OperationType.SALE and op_id not in counted_sales:
+            counted_sales.add(op_id)
+            effect.revenue += amount
+        if line is None:
+            continue
+        shelf = effect.shelves.setdefault(line.product_id, ShelfEffect())
+        if op_type == OperationType.SALE:
+            shelf.sold += -line.quantity
+            shelf.out = shelf.out or line.stock_after == 0
+        elif source == Source.AUTO:
+            shelf.auto += line.quantity
+    # A product nobody could buy has no sale line: it was empty all day if it is empty now
+    # or the auto-order found it empty.
+    for outlet in game.outlets:
+        if outlet.opened_day > day:  # opened this evening, has not traded yet
+            continue
+        shelves = effects[outlet.id].shelves
+        for item in outlet.stock_items:
+            shelf = shelves.setdefault(item.product_id, ShelfEffect())
+            if shelf.sold == 0 and (item.quantity - shelf.auto) == 0:
+                shelf.out = True
+    return effects
 
 
 @dataclass

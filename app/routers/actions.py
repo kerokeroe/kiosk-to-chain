@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from app.game.simulation import GameError
 from app.routers.deps import GameDep, SessionDep
 from app.routers.pages import game_context
-from app.services import game_service
+from app.services import game_service, queries
 from app.web import templates
 
 router = APIRouter(prefix="/actions", default_response_class=HTMLResponse)
@@ -54,7 +54,9 @@ def _run(request: Request, session: SessionDep, game: GameDep, action: Callable[
         session.rollback()
         message, error = str(exc), True
     return templates.TemplateResponse(
-        request, "partials/_game_body.html", game_context(session, game, message, error, extra.get("summary"), extra.get("receipt"))
+        request, "partials/_game_body.html", game_context(
+            session, game, message, error, extra.get("summary"), extra.get("receipt"), extra.get("effects")
+        )
     )
 
 
@@ -65,6 +67,7 @@ def next_day(request: Request, session: SessionDep, game: GameDep):
     def action() -> str:
         message = game_service.next_day(session, game)
         extra["receipt"] = game_service.last_day_report(session, game)
+        extra["effects"] = queries.day_effects(session, game, game.current_day - 1)  # for the scene animation
         return message
 
     return _run(request, session, game, action, extra)

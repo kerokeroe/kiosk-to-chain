@@ -79,6 +79,41 @@ button { font: inherit; cursor: pointer; }
 .shelf-label { font-size: .85rem; }
 .shelf-meta { font-size: .8rem; color: var(--muted); }
 
+/* Scene animation of a closed day (app.js playScene). Only after "Next day"; off with reduced motion. */
+.outlet { position: relative; overflow: hidden; }
+.outlet-head { position: relative; }
+.shelf-goods { position: relative; }
+.sold-ghost { position: absolute; inset: 0; pointer-events: none; animation: sold-away .9s ease-in forwards; }
+@keyframes sold-away { from { opacity: .9; transform: none; } to { opacity: 0; transform: translateY(-1.2rem) scale(.6); } }
+.cash-float {
+  position: absolute; right: 0; top: 0; white-space: nowrap; pointer-events: none; color: var(--pos);
+  font-family: var(--mono); font-weight: 700; animation: cash-up 1.4s ease-out forwards;
+}
+@keyframes cash-up { from { opacity: 0; transform: translateY(.4rem); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-1.6rem); } }
+.shelf.is-out { animation: shelf-out .3s steps(2, jump-none) 4; }
+@keyframes shelf-out { 50% { border-color: var(--neg); background: #fbe3e1; } }
+.shelf-goods.is-waiting { opacity: .15; }
+.shelf.is-restocked .shelf-goods { animation: restock .35s ease-out; }
+@keyframes restock { from { transform: scale(.4); opacity: .2; } 70% { transform: scale(1.15); } to { transform: none; opacity: 1; } }
+.truck { position: absolute; bottom: .25rem; left: 100%; font-size: 1.5rem; pointer-events: none; animation: truck-in 1.6s ease-in-out forwards; }
+@keyframes truck-in { 0% { left: 100%; } 55% { left: 45%; } 70% { left: 45%; } 100% { left: -3rem; } }
+.stage.is-reached { animation: stage-flash .4s ease-out 3; }
+@keyframes stage-flash { 50% { background: var(--digit); } }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.confetti i {
+  position: absolute; top: -1rem; width: .5rem; height: .8rem; background: var(--accent);
+  animation: confetti-fall 1.8s ease-in forwards;
+}
+.confetti i:nth-child(3n) { background: var(--shop); }
+.confetti i:nth-child(3n+1) { background: var(--chain); }
+.confetti i:nth-child(5n) { background: var(--digit); }
+@keyframes confetti-fall { to { transform: translate(var(--drift), 105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sold-ghost, .cash-float, .truck, .confetti { display: none; }
+  .shelf.is-out, .shelf.is-restocked .shelf-goods, .stage.is-reached { animation: none; }
+  .shelf-goods.is-waiting { opacity: 1; }
+}
+
 /* Tables */
 .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 .filters input, .filters select, .form input, .form select {

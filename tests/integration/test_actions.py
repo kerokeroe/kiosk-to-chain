@@ -116,3 +116,26 @@ def test_next_day_shows_the_day_result_as_a_receipt(client):
     assert "Покупателей" in receipt and "В кассе" in receipt
     # Other actions keep the one-line toast.
     assert 'class="receipt"' not in client.post("/actions/buy", data={"target": "1:water", "qty": "1"}).text
+
+
+def test_day_effects_read_sales_auto_order_and_empty_shelves_from_the_journal():
+    engine = make_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with sessionmaker(engine)() as session:
+        game = game_service.create_game(session, "t", seed=42)  # shelves start empty
+        oid = game.outlets[0].id
+        game_service.buy_stock(session, game, oid, "water", 3)  # too little: sells out
+        game_service.next_day(session, game)
+        day1 = queries.day_effects(session, game, 1)[oid]
+        game_service.next_day(session, game)
+        day2 = queries.day_effects(session, game, 2)[oid]
+        day2_sales = session.scalar(
+            select(func.sum(Operation.amount)).where(Operation.type == OperationType.SALE, Operation.day_number == 2)
+        )
+
+    water, bread = day1.shelves["water"], day1.shelves["bread"]
+    assert (water.sold, water.out) == (3, True)  # sold the 3 bought, then empty
+    assert (bread.sold, bread.out) == (0, True)  # nothing to sell all day
+    assert water.auto > 0 and bread.auto > 0  # the evening auto-order refilled them
+    assert all(not s.out and s.auto == 0 for s in day2.shelves.values())  # day 2: stock lasted
+    assert day2.revenue == day2_sales > 0
