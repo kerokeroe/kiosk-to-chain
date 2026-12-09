@@ -1,0 +1,71 @@
+/* Palette and colour roles. The ONLY place with colour values: everything else uses var(--color-...).
+   Contrast of every text/background pair is in DESIGN.md (WCAG 2.2 AA). */
+:root {
+  /* neutral — тёплый серый: фон, поверхности, текст */
+  --color-neutral-50: #FCF8EF; --color-neutral-100: #ECE9E1; --color-neutral-200: #D6D1C9; --color-neutral-300: #B2AEAB; --color-neutral-400: #8E8984; --color-neutral-500: #6F6A65; --color-neutral-600: #4F4B47; --color-neutral-700: #363330; --color-neutral-800: #24221F; --color-neutral-900: #161514;
+  /* brand — красный сигнал: логотип, маркер ■, рамки «кассет»; не для кнопок и не для смысла */
+  --color-brand-50: #FFE5E5; --color-brand-100: #FFC7C7; --color-brand-200: #FF9999; --color-brand-300: #FF6161; --color-brand-400: #FF3333; --color-brand-500: #FF0A0A; --color-brand-600: #E00000; --color-brand-700: #B20000; --color-brand-800: #800000; --color-brand-900: #4C0000;
+  /* accent — жёлтый VHS: цифры табло, полосы прогресса, фокус */
+  --color-accent-50: #FEF8E7; --color-accent-100: #FCEFCA; --color-accent-200: #FAE19E; --color-accent-300: #F7D169; --color-accent-400: #F5C43D; --color-accent-500: #F3B816; --color-accent-600: #D59F0B; --color-accent-700: #AA7E09; --color-accent-800: #795A06; --color-accent-900: #493604;
+  /* success — деньги пришли, рост, готово */
+  --color-success-50: #EBFAF1; --color-success-100: #D3F3DF; --color-success-200: #AEEAC5; --color-success-300: #82DEA6; --color-success-400: #5ED48C; --color-success-500: #3ECC75; --color-success-600: #2FB162; --color-success-700: #258D4E; --color-success-800: #1B6537; --color-success-900: #103C21;
+  /* danger — деньги ушли, падение, ошибка */
+  --color-danger-50: #FFE5E8; --color-danger-100: #FFC7CC; --color-danger-200: #FF99A3; --color-danger-300: #FF7583; --color-danger-400: #FF3347; --color-danger-500: #FF0A22; --color-danger-600: #E00016; --color-danger-700: #B20011; --color-danger-800: #80000C; --color-danger-900: #4C0007;
+  /* warning — мало товара, пустая полка */
+  --color-warning-50: #FFF0E5; --color-warning-100: #FFDDC7; --color-warning-200: #FFC199; --color-warning-300: #FFA061; --color-warning-400: #FF8433; --color-warning-500: #FF6B0A; --color-warning-600: #E05900; --color-warning-700: #B24700; --color-warning-800: #803300; --color-warning-900: #4C1E00;
+  /* info — панель «Почему», адаптация, подсказки */
+  --color-info-50: #E5F0FF; --color-info-100: #C7DDFF; --color-info-200: #99C2FF; --color-info-300: #61A0FF; --color-info-400: #3385FF; --color-info-500: #0A6CFF; --color-info-600: #005AE0; --color-info-700: #0047B2; --color-info-800: #003380; --color-info-900: #001F4C;
+
+  /* Roles. Components use these, not the scale steps, so a role can be retuned in one place. */
+  --color-bg: var(--color-neutral-900);              /* page, the "screen" */
+  --color-surface: var(--color-neutral-800);         /* cards */
+  --color-surface-raised: var(--color-neutral-700);  /* shelves, inputs, hovered rows */
+  --color-border: var(--color-neutral-600);          /* decorative lines (not needed to find a control) */
+  --color-border-strong: var(--color-neutral-400);   /* input and button borders: >= 3:1 on every surface */
+  --color-text: var(--color-neutral-100);
+  --color-text-muted: var(--color-neutral-300);      /* secondary text, any surface */
+  --color-text-subtle: var(--color-neutral-400);     /* small captions on bg and cards only, not on raised */
+  --color-on-light: var(--color-neutral-900);        /* text on light buttons and pills */
+  --color-light: var(--color-neutral-100);           /* primary button */
+  --color-light-hover: var(--color-neutral-50);
+
+  --color-brand: var(--color-brand-400);
+  --color-accent: var(--color-accent-300);
+  --color-focus: var(--color-accent-300);
+  --color-track: var(--color-neutral-600);           /* progress bar track */
+
+  --color-success: var(--color-success-300);         /* text */
+  --color-success-line: var(--color-success-400);    /* borders, bar fill */
+  --color-success-bg: var(--color-success-900);
+  --color-success-on-bg: var(--color-success-100);
+  --color-danger: var(--color-danger-300);
+  --color-danger-line: var(--color-danger-400);
+  --color-danger-bg: var(--color-danger-900);
+  --color-danger-on-bg: var(--color-danger-100);
+  --color-warning: var(--color-warning-300);
+  --color-warning-line: var(--color-warning-400);
+  --color-warning-bg: var(--color-warning-900);
+  --color-warning-on-bg: var(--color-warning-100);
+  --color-info: var(--color-info-300);
+  --color-info-line: var(--color-info-400);
+  --color-info-bg: var(--color-info-900);
+  --color-info-on-bg: var(--color-info-100);
+  --color-accent-bg: var(--color-accent-900);
+  --color-accent-on-bg: var(--color-accent-100);
+
+  /* Stages: the pill and the stage card's marker. Dark text on them (>= 6.9:1). */
+  --color-stage-kiosk: var(--color-warning-300);
+  --color-stage-shop: var(--color-info-300);
+  --color-stage-chain: var(--color-success-300);
+
+  /* The till receipt is printed paper on the dark screen. */
+  --color-paper: var(--color-neutral-50);
+  --color-paper-text: var(--color-neutral-900);
+  --color-paper-plus: var(--color-success-800);
+  --color-paper-minus: var(--color-danger-700);
+
+  /* Screen effects: black and white at low alpha, derived from the neutrals. */
+  --color-scanline: rgb(0 0 0 / .18);
+  --color-glare: rgb(252 248 239 / .035);
+  --color-shade: rgb(0 0 0 / .55);
+}
