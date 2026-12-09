@@ -169,6 +169,22 @@ kbd {
 @keyframes restock { from { transform: scale(.4); opacity: .2; } 70% { transform: scale(1.15); } to { transform: none; opacity: 1; } }
 .truck { position: absolute; bottom: .25rem; left: 100%; font-size: 1.5rem; pointer-events: none; animation: truck-in 1600ms var(--ease-in-out) forwards; }
 @keyframes truck-in { 0% { left: 100%; } 55% { left: 45%; } 70% { left: 45%; } 100% { left: -3rem; } }
+/* Background life: people walk past the shop, slowly and forever. Pure CSS, transform only.
+   Phones and weak devices (html.lite, set in app.js) keep one walker; reduced motion keeps none. */
+.street {
+  position: relative; height: 1.5rem; margin-top: .5rem; overflow: hidden; container-type: inline-size;
+  border-bottom: 1px dashed var(--color-border);
+}
+.walker {
+  position: absolute; bottom: 0; left: 0; font-size: 1rem; line-height: 1.5rem;
+  transform: translateX(100cqw); animation: walk 16s linear infinite;
+}
+.walker:nth-child(2) { animation-duration: 22s; animation-delay: -9s; }
+.walker:nth-child(3) { animation-duration: 19s; animation-delay: -15s; }
+@keyframes walk { from { transform: translateX(100cqw); } to { transform: translateX(-2rem); } }
+@media (max-width: 640px) { .walker:nth-child(n+2) { display: none; } }
+.lite .walker:nth-child(n+2) { display: none; }
+
 /* Night falls over each outlet while the day closes and lifts at dawn (app.js nightfall).
    Opacity and transform only; it never takes clicks. The moon crosses the cover's width. */
 .dusk {
@@ -519,7 +535,7 @@ input[type=checkbox]:active { transform: scale(.9); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  .sold-ghost, .cash-float, .truck, .confetti, .dusk { display: none; }
+  .sold-ghost, .cash-float, .truck, .confetti, .dusk, .walker { display: none; }
   .shelf-goods.is-waiting { opacity: 1; }
   /* No movement on hover or press either; colour and the focus ring still answer. */
   .btn:hover, .btn:active, .pager button:hover, .pager button:active, .info:hover, .toast-close:hover,

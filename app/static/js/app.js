@@ -2,6 +2,10 @@
 (() => {
   "use strict";
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Weak devices get a lighter background (fewer walkers): few cores or data saver on.
+  if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.connection && navigator.connection.saveData)) {
+    document.documentElement.classList.add("lite");
+  }
 
   // --- First-visit title screen --------------------------------------------------------
   const INTRO_KEY = "k2c-intro-seen";
@@ -68,7 +72,12 @@
       const r = el.getBoundingClientRect();
       if (r.height && r.bottom > 0 && r.top < window.innerHeight) rects.set(el.id, r);
     });
-    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage, seen, rects };
+    // Walkers keep their stride: a morph may restart their CSS animation, so remember the phase.
+    const walk = [...root.querySelectorAll(".walker")].map((el) => {
+      const a = el.getAnimations()[0];
+      return a ? a.currentTime : null;
+    });
+    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage, seen, rects, walk, at: performance.now() };
   }
 
   // Motion tokens live in CSS (:root --dur-*); JS reads them so both stay in step.
@@ -387,6 +396,11 @@
         if (before.seen.has(el.id)) el.getAnimations().forEach((a) => a.finish());
       });
       flipRows(body, before.rects);
+      const gone = performance.now() - before.at;
+      body.querySelectorAll(".walker").forEach((el, i) => {
+        const a = el.getAnimations()[0], t = before.walk[i];
+        if (a && t != null) a.currentTime = t + gone;
+      });
       animateChanges(body, before);
       if (!reducedMotion()) {
         const day = body.querySelector("[data-key='day']");
