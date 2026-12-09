@@ -7,6 +7,20 @@
   --radius: 3px;          /* everything inside has near-square corners, like cassette covers */
   --gap: 1rem;
   --hit: 2.25rem;         /* comfortable control height; never below 24px */
+
+  /* Motion. Every transition and animation takes its curve and length from here. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* fast start, soft landing: most UI */
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);     /* things leaving */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* things travelling across */
+  /* Damped spring (stiffness 170, damping 18, ~5% overshoot), sampled into linear(). */
+  --spring: linear(0, 0.04, 0.137, 0.266, 0.405, 0.54, 0.664, 0.77, 0.857, 0.925, 0.976, 1.011, 1.033, 1.045,
+    1.05, 1.049, 1.045, 1.039, 1.032, 1.025, 1.019, 1.013, 1.009, 1.005, 1.002, 1, 0.999, 0.998, 1);
+  --dur-fast: 140ms;     /* hover, press */
+  --dur-normal: 280ms;   /* enter/leave, toast, focus */
+  --dur-slow: 600ms;     /* bars, layout moves */
+  --dur-spring: 650ms;   /* the length --spring was sampled for */
+  --dur-count: 700ms;    /* numbers counting to a new value (read by app.js) */
+  --stagger: 40ms;       /* delay between items of a list appearing */
   color-scheme: dark;
 }
 
@@ -109,7 +123,7 @@ kbd {
 .goal-label span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .goal-cost { font-size: .78rem; color: var(--color-text-muted); }
 .bar { height: 6px; background: var(--color-track); overflow: hidden; }
-.bar-fill { height: 100%; background: var(--color-accent); transition: width .8s ease-out; }
+.bar-fill { height: 100%; background: var(--color-accent); transition: width var(--dur-slow) var(--ease-out); }
 .bar-fill.bar-done { background: var(--color-success-line); }
 @media (max-width: 760px) { .stages { grid-template-columns: 1fr; gap: .5rem; } .stages-stripe { margin-bottom: 0; } }
 
@@ -141,24 +155,24 @@ kbd {
 .shelf-meta b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-text); }
 
 /* Scene animation of a closed day (app.js playScene). */
-.sold-ghost { position: absolute; inset: 0; pointer-events: none; animation: sold-away .9s ease-in forwards; }
+.sold-ghost { position: absolute; inset: 0; pointer-events: none; animation: sold-away 900ms var(--ease-in) forwards; }
 @keyframes sold-away { from { opacity: .9; transform: none; } to { opacity: 0; transform: translateY(-1.2rem) scale(.6); } }
 .cash-float {
   position: absolute; right: 0; top: 0; white-space: nowrap; pointer-events: none;
-  color: var(--color-success); font: 600 1rem var(--font-mono); animation: cash-up 1.4s ease-out forwards;
+  color: var(--color-success); font: 600 1rem var(--font-mono); animation: cash-up 1400ms var(--ease-out) forwards;
 }
 @keyframes cash-up { from { opacity: 0; transform: translateY(.4rem); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-1.6rem); } }
-.shelf.is-out { animation: shelf-out .3s steps(2, jump-none) 4; }
+.shelf.is-out { animation: shelf-out 300ms steps(2, jump-none) 4; /* a blink, not a fade */ }
 @keyframes shelf-out { 50% { border-color: var(--color-danger-line); background: var(--color-danger-bg); } }
 .shelf-goods.is-waiting { opacity: .15; }
-.shelf.is-restocked .shelf-goods { animation: restock .35s ease-out; }
+.shelf.is-restocked .shelf-goods { animation: restock var(--dur-normal) var(--spring); }
 @keyframes restock { from { transform: scale(.4); opacity: .2; } 70% { transform: scale(1.15); } to { transform: none; opacity: 1; } }
-.truck { position: absolute; bottom: .25rem; left: 100%; font-size: 1.5rem; pointer-events: none; animation: truck-in 1.6s ease-in-out forwards; }
+.truck { position: absolute; bottom: .25rem; left: 100%; font-size: 1.5rem; pointer-events: none; animation: truck-in 1600ms var(--ease-in-out) forwards; }
 @keyframes truck-in { 0% { left: 100%; } 55% { left: 45%; } 70% { left: 45%; } 100% { left: -3rem; } }
-.stage.is-reached { animation: stage-flash .4s ease-out 3; }
+.stage.is-reached { animation: stage-flash 400ms var(--ease-out) 3; }
 @keyframes stage-flash { 50% { background: var(--color-accent-bg); } }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
-.confetti i { position: absolute; top: -1rem; width: .5rem; height: .8rem; background: var(--color-brand); animation: confetti-fall 1.8s ease-in forwards; }
+.confetti i { position: absolute; top: -1rem; width: .5rem; height: .8rem; background: var(--color-brand); animation: confetti-fall 1800ms var(--ease-in) forwards; }
 .confetti i:nth-child(5n+1) { background: var(--color-warning-400); }
 .confetti i:nth-child(5n+2) { background: var(--color-accent-400); }
 .confetti i:nth-child(5n+3) { background: var(--color-success-400); }
@@ -289,7 +303,7 @@ input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: v
 .event-adaptation { border-left-color: var(--color-info-line); }
 .event-stage { border-left-color: var(--color-brand); font-weight: 600; }
 .why .event { flex-wrap: wrap; }
-.feed .event.is-new { animation: event-in .5s ease-out both; }
+.feed .event.is-new { animation: event-in var(--dur-normal) var(--ease-out) both; }
 @keyframes event-in { from { opacity: 0; transform: translateY(-4px); } }
 .recon { margin-bottom: .75rem; }
 .recon-head { font: 600 .85rem var(--font-mono); text-transform: uppercase; margin-bottom: .25rem; }
@@ -305,7 +319,7 @@ input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: v
 .onboarding li.done { text-decoration: line-through; color: var(--color-text-muted); }
 .onboarding-tip { font-size: .85rem; margin-top: .4rem; color: var(--color-text-muted); }
 /* "Do this next" is dashed, so it never looks like the solid keyboard focus ring. */
-.highlight { outline: 2px dashed var(--color-accent); outline-offset: 5px; animation: pulse 1.4s ease-in-out infinite; }
+.highlight { outline: 2px dashed var(--color-accent); outline-offset: 5px; animation: pulse 1400ms var(--ease-in-out) infinite; }
 .highlight:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 @keyframes pulse { 50% { outline-color: transparent; } }
 
@@ -348,7 +362,7 @@ input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: v
   flex: none; min-width: 28px; min-height: 28px; border: 0; background: transparent;
   font-size: 1.25rem; line-height: 1; color: inherit;
 }
-.toast.is-leaving { animation: toast-out .35s ease-in forwards; }
+.toast.is-leaving { animation: toast-out var(--dur-normal) var(--ease-in) forwards; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, -.75rem); } }
 .toast:has(.receipt) { width: min(360px, calc(100vw - 1.5rem)); background: var(--color-paper); color: var(--color-paper-text); border: 0; }
 .receipt { font: .88rem var(--font-mono); font-variant-numeric: tabular-nums; width: 100%; }
@@ -380,7 +394,7 @@ input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: v
   display: grid; grid-template-rows: auto 1fr auto; gap: 1.5rem; padding: clamp(1rem, 3vw, 2.5rem);
   border: 1px solid var(--color-border); border-radius: var(--radius-screen);
   box-shadow: inset 0 0 160px var(--color-shade), inset 0 1px 0 var(--color-glare);
-  animation: set-on .5s ease-out both;
+  animation: set-on 500ms var(--ease-out) both;
 }
 @keyframes set-on { from { opacity: 0; transform: scaleY(.02); } 60% { opacity: 1; transform: scaleY(1.02); } to { transform: none; } }
 .intro-hud, .intro-load { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font: 600 .8rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
@@ -399,14 +413,14 @@ input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: v
 .intro-bar-fill {
   position: absolute; inset: 0 auto 0 0; width: 100%;
   background: repeating-linear-gradient(to right, var(--color-text) 0 1px, transparent 1px 5px);
-  animation: load-fill .8s linear both;
+  animation: load-fill 800ms linear both; /* in step with the 000→100 counter */
 }
 @keyframes load-fill { from { width: 0; } }
 #intro-count { color: var(--color-accent); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 @media (max-width: 640px) { .intro-screen { border-radius: 18px; } }
 
 /* View Transitions (htmx transition:true): a short cross-fade on each action. */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: var(--ease-out); }
 
 /* ---- Reduced motion: nothing moves --------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

@@ -63,11 +63,19 @@
     return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage };
   }
 
-  function countUp(el, from, to, ms) {
+  // Motion tokens live in CSS (:root --dur-*); JS reads them so both stay in step.
+  const cssMs = (name, fallback) => {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+    return Number.isFinite(v) ? v : fallback;
+  };
+  // ease-out quint: close to cubic-bezier(0.22, 1, 0.36, 1), the --ease-out curve.
+  const easeOut = (t) => 1 - Math.pow(1 - t, 5);
+
+  function countUp(el, from, to, ms = cssMs("--dur-count", 700)) {
     const kind = el.dataset.format, start = performance.now();
     el.textContent = format(from, kind); // no flash of the final value before the first frame
     const step = (now) => {
-      const t = Math.min(1, (now - start) / ms), eased = 1 - Math.pow(1 - t, 3);
+      const t = Math.min(1, (now - start) / ms), eased = easeOut(t);
       el.textContent = format(t < 1 ? from + (to - from) * eased : to, kind);
       if (t < 1) requestAnimationFrame(step);
     };
@@ -78,7 +86,7 @@
     if (reducedMotion()) return;
     root.querySelectorAll("[data-key]").forEach((el) => {
       const from = old.counts[el.dataset.key], to = Number(el.dataset.count);
-      if (from !== undefined && from !== to) countUp(el, from, to, 700);
+      if (from !== undefined && from !== to) countUp(el, from, to);
     });
     root.querySelectorAll("[data-bar]").forEach((el) => {
       const target = el.style.width, from = old.bars[el.dataset.bar] ?? "0%";
