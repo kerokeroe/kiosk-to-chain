@@ -172,3 +172,16 @@ button { font: inherit; cursor: pointer; }
 .highlight { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(217, 130, 43, .35); } }
 @media (prefers-reduced-motion: reduce) { .highlight { animation: none; } }
+
+/* Action result toast (#1): pinned to the top, so it is visible wherever the form was. */
+.toast {
+  position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 100;
+  width: min(720px, calc(100vw - 1.5rem)); display: flex; gap: .75rem; align-items: flex-start;
+  justify-content: space-between; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); font-size: .95rem;
+}
+.flash-error.toast { background: #fbe3e1; border: 1px solid var(--neg); }
+.flash-ok.toast { background: #e2f4e6; border: 1px solid var(--pos); }
+.toast-close { border: 0; background: transparent; font-size: 1.2rem; line-height: 1; color: inherit; padding: 0 .2rem; }
+/* The whole game body is re-rendered after an action; without this Chrome's scroll
+   anchoring picks a new anchor and the page jumps. */
+body { overflow-anchor: none; }

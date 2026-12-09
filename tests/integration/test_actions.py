@@ -84,3 +84,14 @@ def test_same_seed_same_game():
             return list(session.scalars(select(Operation.amount).order_by(Operation.id)))
 
     assert play() == play()
+
+
+def test_wrong_input_returns_a_visible_error_toast(client):
+    """#1: the error text is in the response, in a toast pinned to the top (role=alert)."""
+    r = client.post("/actions/buy", data={"target": "1:chips", "qty": "1000"})
+    assert 'class="flash toast flash-error" role="alert"' in r.text
+    assert "Не хватает денег: 1000 шт. «Чипсы»" in r.text
+    r = client.post("/actions/rule", data={"target": "1:water", "enabled": "1", "reorder_point": "0", "order_qty": "30"})
+    assert 'role="alert"' in r.text and "Порог: от 5 до 500 шт." in r.text
+    r = client.post("/actions/buy", data={"target": "1:water", "qty": "5"})
+    assert 'class="flash toast flash-ok" role="status"' in r.text
