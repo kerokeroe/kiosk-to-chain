@@ -231,3 +231,5 @@ body { overflow-anchor: none; }
   .bar-fill, .feed .event.is-new, .highlight { transition: none; animation: none; }
 }
 kbd { font: .75em var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 .3em; margin-left: .35em; opacity: .8; }
+/* The adaptation tables keep their original type: the register face is for money and counters. */
+#adaptation-card .num, .summary .num { font-family: inherit; font-size: inherit; }
