@@ -280,6 +280,13 @@ def _day_report(session: Session, game: Game, day: int, customers: int) -> Day:
     return report
 
 
+def last_day_report(session: Session, game: Game) -> Day | None:
+    """The report of the day that was closed last (for the receipt)."""
+    return session.scalars(
+        select(Day).where(Day.game_id == game.id).order_by(Day.day_number.desc()).limit(1)
+    ).first()
+
+
 def onboarding_step(session: Session, game: Game) -> int | None:
     """First-day hint: 1 = buy stock, 2 = close the day. None after day 1."""
     if game.current_day != 1:

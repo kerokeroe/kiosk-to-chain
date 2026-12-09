@@ -8,7 +8,21 @@
 {# Result of the last action: a toast pinned to the top of the viewport, visible without scrolling. #}
 {% if flash %}
 <div class="flash toast {{ 'flash-error' if flash_error else 'flash-ok' }}" role="{{ 'alert' if flash_error else 'status' }}">
+  {% if receipt and not flash_error %}
+  <div class="receipt" aria-label="Чек за день {{ receipt.day_number }}">
+    <div class="receipt-head">ЧЕК ЗА ДЕНЬ {{ "%03d"|format(receipt.day_number) }}</div>
+    <dl>
+      <dt>Покупателей</dt><dd>{{ receipt.customers }}</dd>
+      <dt>Выручка</dt><dd>{{ receipt.revenue|signed_rub }}</dd>
+      <dt>Закупки</dt><dd>{{ (-receipt.purchases)|signed_rub }}</dd>
+      <dt>Расходы</dt><dd>{{ (-receipt.expenses)|signed_rub }}</dd>
+      <dt class="total">ИТОГО</dt><dd class="total {{ 'pos' if receipt.profit >= 0 else 'neg' }}">{{ receipt.profit|signed_rub }}</dd>
+      <dt>В кассе</dt><dd>{{ kpis.store_cash|rub }}</dd>
+    </dl>
+  </div>
+  {% else %}
   <span>{{ '⚠️' if flash_error else '✅' }} {{ flash }}</span>
+  {% endif %}
   <button class="toast-close" type="button" aria-label="Закрыть" hx-on:click="this.parentElement.remove()">×</button>
 </div>
 {% endif %}

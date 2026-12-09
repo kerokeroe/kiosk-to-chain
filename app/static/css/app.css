@@ -203,3 +203,11 @@ body { overflow-anchor: none; }
 
 /* Register digits elsewhere */
 .daybar .pill b, .goal-label span:last-child, .bar-row .v, .shelf-meta b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Day result as a till receipt (inside the toast) */
+.toast:has(.receipt) { width: min(360px, calc(100vw - 1.5rem)); background: #fff; border: 2px dashed var(--ink); }
+.receipt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .9rem; width: 100%; color: var(--ink); }
+.receipt-head { text-align: center; font-weight: 700; padding-bottom: .35rem; border-bottom: 1px dashed var(--ink); margin-bottom: .35rem; }
+.receipt dl { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; margin: 0; }
+.receipt dd { margin: 0; text-align: right; }
+.receipt .total { border-top: 1px dashed var(--ink); padding-top: .3rem; margin-top: .2rem; font-weight: 700; }

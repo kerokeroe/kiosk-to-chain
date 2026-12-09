@@ -106,3 +106,13 @@ def test_withdraw_more_than_cash_is_rejected_with_a_visible_message(client):
 
     r = client.post("/actions/withdraw", data={"outlet": "1", "amount": "5000"})
     assert 'role="status"' in r.text and "касса 5 000 ₽ → 0 ₽" in r.text
+
+
+def test_next_day_shows_the_day_result_as_a_receipt(client):
+    client.post("/actions/buy", data={"target": "1:water", "qty": "20"})
+    html = client.post("/actions/next-day").text
+    receipt = html.split('class="receipt"', 1)[1].split("</div>\n  </div>")[0]
+    assert "ЧЕК ЗА ДЕНЬ 001" in receipt and "ИТОГО" in receipt
+    assert "Покупателей" in receipt and "В кассе" in receipt
+    # Other actions keep the one-line toast.
+    assert 'class="receipt"' not in client.post("/actions/buy", data={"target": "1:water", "qty": "1"}).text
