@@ -34,3 +34,12 @@ def test_onboarding_banner_guides_the_first_day_and_then_disappears(client):
 
     html = client.post("/actions/next-day").text
     assert "С чего начать" not in html and "highlight" not in html
+
+
+def test_auto_order_setting_is_findable(client):
+    """#5: a visible "⚙ Автозаказ" button per product, mentioned in the first-day tip."""
+    html = client.get("/").text
+    assert html.count("⚙ Автозаказ: если &lt;") == 3  # water, bread, chips in the kiosk
+    assert "кнопка «⚙ Автозаказ» в таблице" in html
+    html = client.post("/actions/rule", data={"target": "1:water", "reorder_point": "8", "order_qty": "30"}).text
+    assert "⚙ Автозаказ: выключен" in html

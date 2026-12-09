@@ -21,6 +21,7 @@
     <li class="{{ 'active' if onboarding == 2 }}"><b>Шаг 2:</b> нажмите «▶ Следующий день»</li>
     <li><b>Шаг 3:</b> нажмите «⏩ Симулировать 30 дней» и посмотрите итог адаптации</li>
   </ol>
+  <div class="onboarding-tip">Автозаказ каждого товара (вкл/выкл, порог, количество) — кнопка «⚙ Автозаказ» в таблице <a href="#stock-card">«Склад и цены»</a>.</div>
 </section>
 {% endif %}
 
@@ -69,7 +70,7 @@
       {% include "partials/_adaptation.html" %}
     </section>
 
-    <section class="card">
+    <section class="card" id="stock-card">
       <h2>Склад и цены</h2>
       <form class="filters" hx-get="/partials/stock" hx-target="#stock-table" hx-trigger="input delay:300ms, change">
         <input type="search" name="q" placeholder="Поиск товара…" aria-label="Поиск товара">

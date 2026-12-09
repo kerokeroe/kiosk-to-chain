@@ -185,3 +185,11 @@ button { font: inherit; cursor: pointer; }
 /* The whole game body is re-rendered after an action; without this Chrome's scroll
    anchoring picks a new anchor and the page jumps. */
 body { overflow-anchor: none; }
+
+/* Auto-order rule per product (#5) */
+.rule summary { list-style: none; display: inline-block; white-space: nowrap; }
+.rule summary::-webkit-details-marker { display: none; }
+.rule-toggle { border-color: var(--shop); color: #1f5f8f; font-weight: 600; }
+.rule-toggle.rule-off { border-color: var(--line); color: var(--muted); }
+.rule[open] .rule-form { margin-top: .4rem; }
+.onboarding-tip { font-size: .85rem; margin-top: .35rem; }
