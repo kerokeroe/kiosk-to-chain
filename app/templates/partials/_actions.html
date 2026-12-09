@@ -6,8 +6,8 @@
 {% endset %}
 <div class="actions-grid">
   <form class="form" hx-post="/actions/next-day" hx-target="#game-body" hx-swap="outerHTML">
-    <button class="btn btn-primary btn-big {{ 'highlight' if onboarding == 2 }}" type="submit">▶ Следующий день</button>
-    <span class="info" tabindex="0" title="Покупатели, аренда и зарплата, вечером — автозаказ по правилам." aria-label="Покупатели, аренда и зарплата, вечером — автозаказ по правилам.">ⓘ</span>
+    <button class="btn btn-primary btn-big {{ 'highlight' if onboarding == 2 }}" type="submit">▶ Следующий день <kbd>␣</kbd></button>
+    <span class="info" tabindex="0" title="Покупатели, аренда и зарплата, вечером — автозаказ по правилам. Клавиши: пробел или →." aria-label="Покупатели, аренда и зарплата, вечером — автозаказ по правилам. Клавиши: пробел или →.">ⓘ</span>
   </form>
 
   <form class="form" hx-post="/actions/simulate" hx-target="#game-body" hx-swap="outerHTML">

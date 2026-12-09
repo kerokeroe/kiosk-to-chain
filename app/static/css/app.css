@@ -230,3 +230,4 @@ body { overflow-anchor: none; }
 @media (prefers-reduced-motion: reduce) {
   .bar-fill, .feed .event.is-new, .highlight { transition: none; animation: none; }
 }
+kbd { font: .75em var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 .3em; margin-left: .35em; opacity: .8; }

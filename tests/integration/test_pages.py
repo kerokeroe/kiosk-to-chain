@@ -51,3 +51,8 @@ def test_title_screen_is_in_the_page_but_hidden_without_js(client):
     assert ">Начать</button>" in html and ">Пропустить</button>" in html
     assert "js/app.js" in html
     assert client.get("/static/js/app.js").status_code == 200
+
+
+def test_next_day_button_tells_about_the_keyboard_shortcut(client):
+    html = client.get("/").text
+    assert "Клавиши: пробел или →" in html and "<kbd>␣</kbd>" in html

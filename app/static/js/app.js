@@ -101,6 +101,23 @@
     before = null;
   });
 
+  // --- Keyboard: Space or -> closes the day -------------------------------------------
+  const TYPING = "input, select, textarea, [contenteditable='true']";
+  const ACTIVATES_ON_SPACE = "button, a[href], summary, [role='button']";
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== " " && e.key !== "ArrowRight") return;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && target.closest(TYPING)) return; // typing a number, moving a cursor
+    if (e.key === " " && target && target.closest(ACTIVATES_ON_SPACE)) return; // Space presses that control
+    const intro = document.getElementById("intro");
+    if (intro && !intro.hidden) return;
+    const form = document.querySelector("form[hx-post='/actions/next-day']");
+    if (!form || form.classList.contains("htmx-request")) return; // one day at a time
+    e.preventDefault(); // no page scroll on Space
+    form.requestSubmit();
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
     setupIntro();
     // Bars fill from zero once, on page load.
