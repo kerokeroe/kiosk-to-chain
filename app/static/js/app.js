@@ -96,10 +96,11 @@
       anim.finished.then(() => flips.delete(anim), () => flips.delete(anim));
     });
   }
-  // Any click skips motion in progress: row slides and the receipt being printed.
+  // Any click skips motion in progress: row slides, the receipt being printed, the night over the shop.
   document.addEventListener("pointerdown", () => {
     flips.forEach((a) => a.finish());
     document.querySelectorAll(".receipt").forEach((el) => el.getAnimations().forEach((a) => a.finish()));
+    document.querySelectorAll(".dusk").forEach((el) => el.remove());
   }, true);
 
   // ease-out quint: close to cubic-bezier(0.22, 1, 0.36, 1), the --ease-out curve.
@@ -133,6 +134,21 @@
     });
     root.querySelectorAll(".feed [data-id]").forEach((el) => {
       if (Number(el.dataset.id) > old.lastEvent) el.classList.add("is-new");
+    });
+  }
+
+  // --- Night falls and lifts over each outlet when a day closes ------------------------
+  function nightfall(root) {
+    root.querySelectorAll(".outlet").forEach((outlet) => {
+      const dusk = document.createElement("div");
+      dusk.className = "dusk";
+      dusk.setAttribute("aria-hidden", "true");
+      const moon = document.createElement("span");
+      moon.className = "dusk-moon";
+      moon.textContent = "🌙";
+      dusk.append(moon);
+      outlet.prepend(dusk); // first child: the truck and cash floats spawned later paint above it
+      dusk.addEventListener("animationend", (e) => { if (e.target === dusk) dusk.remove(); });
     });
   }
 
@@ -373,6 +389,8 @@
       flipRows(body, before.rects);
       animateChanges(body, before);
       if (!reducedMotion()) {
+        const day = body.querySelector("[data-key='day']");
+        if (day && before.counts.day !== undefined && Number(day.dataset.count) > before.counts.day) nightfall(body);
         playScene(body);
         if (before.stage && before.stage !== body.dataset.stage) celebrateStage(body);
       }

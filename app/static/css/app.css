@@ -169,6 +169,22 @@ kbd {
 @keyframes restock { from { transform: scale(.4); opacity: .2; } 70% { transform: scale(1.15); } to { transform: none; opacity: 1; } }
 .truck { position: absolute; bottom: .25rem; left: 100%; font-size: 1.5rem; pointer-events: none; animation: truck-in 1600ms var(--ease-in-out) forwards; }
 @keyframes truck-in { 0% { left: 100%; } 55% { left: 45%; } 70% { left: 45%; } 100% { left: -3rem; } }
+/* Night falls over each outlet while the day closes and lifts at dawn (app.js nightfall).
+   Opacity and transform only; it never takes clicks. The moon crosses the cover's width. */
+.dusk {
+  position: absolute; inset: 0; pointer-events: none; container-type: inline-size;
+  background: linear-gradient(to bottom, var(--color-shade), transparent 85%);
+  animation: dusk 1600ms var(--ease-in-out) forwards;
+}
+.dusk-moon { position: absolute; top: .5rem; left: 0; font-size: 1rem; animation: moon-cross 1600ms linear forwards; }
+@keyframes dusk { 0% { opacity: 0; } 45%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes moon-cross {
+  from { transform: translate(0, .6rem); opacity: 0; }
+  20% { opacity: 1; }
+  50% { transform: translate(calc(50cqw - .5rem), 0); }
+  80% { opacity: 1; }
+  to { transform: translate(calc(100cqw - 1.5rem), .6rem); opacity: 0; }
+}
 .stage.is-reached { animation: stage-flash 400ms var(--ease-out) 3; }
 @keyframes stage-flash { 50% { background: var(--color-accent-bg); } }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
@@ -503,7 +519,7 @@ input[type=checkbox]:active { transform: scale(.9); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  .sold-ghost, .cash-float, .truck, .confetti { display: none; }
+  .sold-ghost, .cash-float, .truck, .confetti, .dusk { display: none; }
   .shelf-goods.is-waiting { opacity: 1; }
   /* No movement on hover or press either; colour and the focus ring still answer. */
   .btn:hover, .btn:active, .pager button:hover, .pager button:active, .info:hover, .toast-close:hover,
