@@ -153,3 +153,13 @@ button { font: inherit; cursor: pointer; }
 .goal-cost { font-size: .75rem; color: var(--muted); }
 .info { display: inline-block; color: var(--muted); font-weight: 400; font-size: .9em; cursor: help; padding: 0 .15rem; }
 .info:focus { outline: 2px solid var(--accent); border-radius: 4px; }
+
+/* Feed: icon and colour per event kind */
+.event { display: flex; gap: .35rem; align-items: baseline; }
+.event-icon { flex: none; }
+.event-sales { border-left-color: var(--pos); background: #f1faf3; }
+.event-stock_out { border-left-color: var(--neg); background: #fdf1f0; }
+.event-automation { background: #eef6fd; }
+.event-adaptation { background: #f5f1fc; }
+.event-stage { background: #fdf3e7; }
+.event-warning { background: #fdf1f0; }

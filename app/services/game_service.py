@@ -246,7 +246,7 @@ def next_day(session: Session, game: Game) -> str:
     _event(
         session,
         game,
-        EventKind.INFO,
+        EventKind.SALES,
         f"День {day} закрыт: {customers} покупателей, выручка {fmt_rub(report.revenue)}, "
         f"закупки {fmt_rub(report.purchases)}, расходы {fmt_rub(report.expenses)}, "
         f"результат {fmt_rub(report.profit)}.",

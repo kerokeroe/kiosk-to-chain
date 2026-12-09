@@ -146,7 +146,7 @@ def test_cannot_sell_more_than_in_stock():
     day = result.products[0]
     assert day.sold == 3 and day.lost == day.demand - 3 and day.leftover == 0
     assert state.shelves["water"].stock == 0
-    assert any("закончился" in e.message for e in result.events)
+    assert any(e.kind == EventKind.STOCK_OUT and "закончился" in e.message for e in result.events)
 
 
 def test_empty_shelf_sells_nothing_but_rent_is_paid():

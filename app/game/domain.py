@@ -67,7 +67,21 @@ SOURCE_LABELS = {
 
 class EventKind(StrEnum):
     INFO = "info"
+    SALES = "sales"  # day closed: customers, revenue, result
+    STOCK_OUT = "stock_out"  # customers left because the shelf was empty
     AUTOMATION = "automation"
     ADAPTATION = "adaptation"
     STAGE = "stage"
     WARNING = "warning"
+
+
+# Icon per event kind for the feed.
+EVENT_ICONS = {
+    EventKind.INFO: "ℹ️",
+    EventKind.SALES: "💰",
+    EventKind.STOCK_OUT: "📉",
+    EventKind.AUTOMATION: "🚚",
+    EventKind.ADAPTATION: "🧠",
+    EventKind.STAGE: "🎉",
+    EventKind.WARNING: "⚠️",
+}

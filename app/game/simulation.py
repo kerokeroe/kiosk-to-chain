@@ -230,7 +230,7 @@ def simulate_day(state: OutletState, day_number: int, rng: Random) -> DayResult:
             result.events.append(
                 EventDraft(
                     state.outlet_id,
-                    EventKind.WARNING,
+                    EventKind.STOCK_OUT,
                     f"{product.emoji} {product.name} закончился: {p.lost} из {p.demand} покупателей ушли без покупки.",
                 )
             )

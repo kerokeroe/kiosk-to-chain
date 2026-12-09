@@ -6,6 +6,7 @@ from app.config import TEMPLATES_DIR
 from app.game.adaptation import SIGNAL_LABELS
 from app.game.catalog import PRODUCTS_BY_ID
 from app.game.domain import (
+    EVENT_ICONS,
     OPERATION_LABELS,
     SOURCE_LABELS,
     STAGE_LABELS,
@@ -39,5 +40,6 @@ templates.env.globals.update(
     OPERATION_TYPES=list(OperationType),
     SOURCE_LABELS=SOURCE_LABELS,
     SIGNAL_LABELS=SIGNAL_LABELS,
+    EVENT_ICONS=EVENT_ICONS,
     stage_index=stage_index,
 )
