@@ -21,7 +21,7 @@
     </dl>
   </div>
   {% else %}
-  <span>{{ '⚠️' if flash_error else '✅' }} {{ flash }}</span>
+  <span>{{ flash }}</span>
   {% endif %}
   <button class="toast-close" type="button" aria-label="Закрыть" hx-on:click="this.parentElement.remove()">×</button>
 </div>
