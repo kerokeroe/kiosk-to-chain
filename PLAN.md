@@ -1,6 +1,6 @@
 # Kiosk to Chain: plan (CF test task, case 5)
 
-Deadline: submit by 2026-12-10 (time box 2 days). Goal: a working prototype the reviewer understands in 2 minutes.
+Time box: 2 days (self-imposed target 2026-12-10; the task itself has no deadline). Goal: a working prototype the reviewer understands in 2 minutes.
 
 ## Task requirements (from CF)
 - Working prototype, any stack, AI allowed at every stage; no paid keys needed to check it.
@@ -114,7 +114,7 @@ Plus screenshots and the demo link.
   + simple UI with event log.
 - Day 2 morning: adaptation, "Why" panel, reset, demo button, 2-3 integration tests.
 - Day 2 evening: one-command run (Docker Compose / uv), optional Render deploy, README, screenshots,
-  chat export, submit (forms.gle/ijFdPz5aY7Q43fvD8).
+  chat export, submit via the CF form.
 
 ## Work split
 - Skeleton, templates, CSS: Claude writes them ("just do it").
