@@ -18,15 +18,15 @@
 
   <h3>Параметры автозаказа: было → стало</h3>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Параметры автозаказа: было и стало (таблица прокручивается)">
-  <table class="table compact">
+  <table class="table compact stack">
     <thead><tr><th>Точка / товар</th><th class="num">Прогноз, шт./день</th><th class="num">alpha</th><th class="num" title="Страховой запас хранится дробным (например 2,4), чтобы шаг ±20% работал и на малых числах: 20% от 2 шт. — это 0,4. В порог автозаказа он входит с округлением вверх.">Страх. запас, шт. ⓘ</th><th class="num">Порог</th><th class="num">Кол-во</th></tr></thead>
     <tbody>
     {% for d in summary.params %}
       <tr>
-        <td>{{ d.outlet }} — {{ d.product.emoji }} {{ d.product.name }}{% if not d.before %} <span class="tag">новый</span>{% endif %}</td>
-        {% for name, fmt in [("forecast", "%.1f"), ("alpha", "%.2f"), ("safety_stock", "%.1f"), ("reorder_point", "%d"), ("order_qty", "%d")] %}
+        <td class="cell-title">{{ d.outlet }} — {{ d.product.emoji }} {{ d.product.name }}{% if not d.before %} <span class="tag">новый</span>{% endif %}</td>
+        {% for name, fmt, label in [("forecast", "%.1f", "Прогноз, шт./день"), ("alpha", "%.2f", "alpha"), ("safety_stock", "%.1f", "Страх. запас, шт."), ("reorder_point", "%d", "Порог"), ("order_qty", "%d", "Кол-во")] %}
         {% set after = d.after|attr(name) %}
-        <td class="num {{ 'changed' if d.before and d.changed(name) }}">
+        <td data-label="{{ label }}" class="num {{ 'changed' if d.before and d.changed(name) }}">
           {% if d.before %}{% set before = d.before|attr(name) %}{{ fmt|format(before) }} → {% endif %}<b>{{ fmt|format(after) }}</b>
           {% if d.before and d.changed(name) %}
           {% set delta = after - before %}

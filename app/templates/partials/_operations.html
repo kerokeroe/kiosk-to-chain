@@ -1,30 +1,30 @@
 <div class="table-wrap" tabindex="0" role="region" aria-label="Журнал операций (таблица прокручивается)">
-<table class="table ops">
+<table class="table ops stack">
   <thead>
     <tr><th>День</th><th>Точка</th><th>Операция</th><th>Товары (остаток до → после)</th><th class="num">Сумма</th><th class="num">Касса до → после</th></tr>
   </thead>
   <tbody>
     {% for op in ops.items %}
     <tr class="op-{{ op.type.value }}">
-      <td>{{ op.day_number }}</td>
-      <td>{{ op.outlet.name }}</td>
-      <td>
+      <td data-label="День">{{ op.day_number }}</td>
+      <td data-label="Точка">{{ op.outlet.name }}</td>
+      <td data-label="Операция">
         <span class="tag tag-{{ op.type.value }}">{{ OPERATION_LABELS[op.type] }}</span>
         <span class="muted small">{{ SOURCE_LABELS[op.source] }}</span>
         {% if op.note %}<div class="small">{{ op.note }}</div>{% endif %}
       </td>
-      <td>
+      <td data-label="Товары">
         {% for line in op.lines %}
         <div class="small">{{ PRODUCTS[line.product_id].emoji }} {{ PRODUCTS[line.product_id].name }}
           <b class="{{ 'up' if line.quantity > 0 else 'down' }}"><span aria-hidden="true">{{ '▲' if line.quantity > 0 else '▼' }}</span> {{ "%+d"|format(line.quantity)|replace("-", "−") }}</b> × {{ line.unit_price|rub }}
           <span class="muted">(склад {{ line.stock_before }} → {{ line.stock_after }})</span></div>
         {% else %}<span class="muted">—</span>{% endfor %}
       </td>
-      <td class="num {{ 'pos' if op.amount > 0 else 'neg' if op.amount < 0 else '' }}">{% if op.amount %}<span aria-hidden="true">{{ '▲' if op.amount > 0 else '▼' }}</span> {% endif %}{{ op.amount|signed_rub }}</td>
-      <td class="num small">{{ op.cash_before|rub }} → {{ op.cash_after|rub }}</td>
+      <td data-label="Сумма" class="num {{ 'pos' if op.amount > 0 else 'neg' if op.amount < 0 else '' }}">{% if op.amount %}<span aria-hidden="true">{{ '▲' if op.amount > 0 else '▼' }}</span> {% endif %}{{ op.amount|signed_rub }}</td>
+      <td data-label="Касса" class="num small">{{ op.cash_before|rub }} → {{ op.cash_after|rub }}</td>
     </tr>
     {% else %}
-    <tr><td colspan="6" class="muted">Операций не найдено</td></tr>
+    <tr><td colspan="6" class="muted cell-title">Операций не найдено</td></tr>
     {% endfor %}
   </tbody>
 </table>

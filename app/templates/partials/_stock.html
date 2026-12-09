@@ -1,17 +1,17 @@
 <div class="table-wrap" tabindex="0" role="region" aria-label="Склад и цены (таблица прокручивается)">
-<table class="table">
+<table class="table stack">
   <thead>
     <tr><th>Точка</th><th>Товар</th><th class="num">Остаток</th><th class="num">Цена продажи</th><th class="num">Закупка</th><th>⚙ Автозаказ <span class="info" tabindex="0" title="Правило: если остаток к вечеру меньше порога, заказать указанное количество. Ваши значения станут новой базой, дальше адаптация меняет их в тех же пределах." aria-label="Как работает автозаказ">ⓘ</span></th></tr>
   </thead>
   <tbody>
     {% for row in rows %}
     <tr>
-      <td>{{ row.outlet.name }}</td>
-      <td>{{ row.product.emoji }} {{ row.product.name }}</td>
-      <td class="num {% if row.item.quantity == 0 %}warn{% endif %}">{{ row.item.quantity }}{% if row.item.quantity == 0 %} <span class="small">пусто</span>{% endif %}</td>
-      <td class="num">{{ row.item.sell_price|rub }}</td>
-      <td class="num">{{ row.product.unit_cost|rub }}</td>
-      <td>
+      <td data-label="Точка">{{ row.outlet.name }}</td>
+      <td class="cell-title">{{ row.product.emoji }} {{ row.product.name }}</td>
+      <td data-label="Остаток" class="num {% if row.item.quantity == 0 %}warn{% endif %}">{{ row.item.quantity }}{% if row.item.quantity == 0 %} <span class="small">пусто</span>{% endif %}</td>
+      <td data-label="Цена продажи" class="num">{{ row.item.sell_price|rub }}</td>
+      <td data-label="Закупка" class="num">{{ row.product.unit_cost|rub }}</td>
+      <td data-label="Автозаказ">
         {% if row.params %}
         <details class="rule">
           <summary class="btn btn-small rule-toggle {{ 'rule-off' if not row.params.rule_enabled }}">
@@ -32,7 +32,7 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="6" class="muted">Ничего не найдено</td></tr>
+    <tr><td colspan="6" class="muted cell-title">Ничего не найдено</td></tr>
     {% endfor %}
   </tbody>
 </table>

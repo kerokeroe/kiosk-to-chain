@@ -1,13 +1,14 @@
 <div class="table-wrap" tabindex="0" role="region" aria-label="Параметры адаптации (таблица прокручивается)">
-<table class="table compact">
+<table class="table compact stack">
   <thead><tr><th>Точка / товар</th><th class="num">Прогноз</th><th class="num">alpha</th><th class="num" title="Страховой запас хранится дробным (например 2,4), чтобы шаг ±20% работал и на малых числах: 20% от 2 шт. — это 0,4. В порог автозаказа он входит с округлением вверх.">Страх. запас, шт. ⓘ</th><th class="num">Порог</th><th class="num">Кол-во</th></tr></thead>
   <tbody>
   {% for r in adapt_rows %}
     <tr>
-      <td>{% if game.outlets|length > 1 %}{{ r.outlet.name }} — {% endif %}{{ r.product.emoji }} {{ r.product.name }}</td>
-      <td class="num">{{ "%.1f"|format(r.value("forecast")) }} <span class="muted">({{ "%.0f"|format(r.initial.forecast) }})</span></td>
-      {% for name, fmt in [("alpha", "%.2f"), ("safety_stock", "%.1f"), ("reorder_point", "%d"), ("order_qty", "%d")] %}
-      <td class="num {{ 'changed' if r.changed(name) }}">{{ fmt|format(r.value(name)) }} <span class="muted">({{ fmt|format(r.initial|attr(name)) }})</span></td>
+      <td class="cell-title">{% if game.outlets|length > 1 %}{{ r.outlet.name }} — {% endif %}{{ r.product.emoji }} {{ r.product.name }}</td>
+      <td data-label="Прогноз" class="num">{{ "%.1f"|format(r.value("forecast")) }} <span class="muted">({{ "%.0f"|format(r.initial.forecast) }})</span></td>
+      {% for name, fmt, label in [("alpha", "%.2f", "alpha"), ("safety_stock", "%.1f", "Страх. запас, шт."), ("reorder_point", "%d", "Порог"), ("order_qty", "%d", "Кол-во")] %}
+      {% set now, was = r.value(name), r.initial|attr(name) %}
+      <td data-label="{{ label }}" class="num {{ 'changed' if r.changed(name) }}">{% if r.changed(name) %}<span class="{{ 'up' if now > was else 'down' }}"><span aria-hidden="true">{{ '▲' if now > was else '▼' }}</span><span class="visually-hidden">{{ 'выше' if now > was else 'ниже' }} исходного:</span></span> {% endif %}{{ fmt|format(now) }} <span class="muted">({{ fmt|format(was) }})</span></td>
       {% endfor %}
     </tr>
   {% endfor %}
