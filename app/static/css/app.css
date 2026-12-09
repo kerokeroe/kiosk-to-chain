@@ -488,6 +488,13 @@ input[type=checkbox]:active { transform: scale(.9); }
 
 /* View Transitions (htmx transition:true): a short cross-fade on each action. */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: var(--ease-out); }
+/* Cash and day are pinned: they keep their place and do not fade with the page, then count to
+   the new value. Each name is used once on the page (a duplicate name cancels the transition). */
+.kpi-cash { view-transition-name: cash; }
+.pill-day { view-transition-name: day; }
+::view-transition-old(cash), ::view-transition-old(day) { display: none; }
+::view-transition-new(cash), ::view-transition-new(day) { animation: none; }
+::view-transition-group(cash), ::view-transition-group(day) { animation-duration: 0s; }
 
 /* ---- Reduced motion: nothing moves --------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

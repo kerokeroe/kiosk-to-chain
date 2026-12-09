@@ -1,7 +1,7 @@
 <div id="game-body" data-stage="{{ game.stage.value }}">
 <div class="daybar">
   <span class="pill">{{ game.name }}</span>
-  <span class="pill">ДЕНЬ <b data-count="{{ game.current_day }}" data-key="day" data-format="day">{{ "%03d"|format(game.current_day) }}</b></span>
+  <span class="pill pill-day">ДЕНЬ <b data-count="{{ game.current_day }}" data-key="day" data-format="day">{{ "%03d"|format(game.current_day) }}</b></span>
   <span class="pill stage-{{ game.stage.value }}" id="stage-pill">{{ STAGE_LABELS[game.stage] }}</span>
 </div>
 
