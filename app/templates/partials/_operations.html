@@ -5,7 +5,7 @@
   </thead>
   <tbody>
     {% for op in ops.items %}
-    <tr class="op-{{ op.type.value }}">
+    <tr class="op-{{ op.type.value }} cascade-item" id="op-{{ op.id }}" style="--i: {{ [loop.index0, 12]|min }}">
       <td data-label="День">{{ op.day_number }}</td>
       <td data-label="Точка">{{ op.outlet.name }}</td>
       <td data-label="Операция">

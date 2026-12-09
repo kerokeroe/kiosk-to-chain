@@ -5,7 +5,7 @@
   </thead>
   <tbody>
     {% for row in rows %}
-    <tr>
+    <tr class="cascade-item" id="stock-row-{{ row.outlet.id }}-{{ row.product.id }}" style="--i: {{ [loop.index0, 12]|min }}">
       <td data-label="Точка">{{ row.outlet.name }}</td>
       <td class="cell-title">{{ row.product.emoji }} {{ row.product.name }}</td>
       <td data-label="Остаток" class="num {% if row.item.quantity == 0 %}warn{% endif %}"><span data-key="stock-{{ row.outlet.id }}-{{ row.product.id }}" data-count="{{ row.item.quantity }}" data-format="int">{{ row.item.quantity }}</span>{% if row.item.quantity == 0 %} <span class="small">пусто</span>{% endif %}</td>

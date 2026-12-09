@@ -60,7 +60,9 @@
     root.querySelectorAll("[data-key]").forEach((el) => { counts[el.dataset.key] = Number(el.dataset.count); });
     root.querySelectorAll("[data-bar]").forEach((el) => { bars[el.dataset.bar] = el.style.width; });
     const ids = [...root.querySelectorAll(".feed [data-id]")].map((el) => Number(el.dataset.id));
-    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage };
+    // Cascade items already on screen: after the morph they must not play their entrance again.
+    const seen = new Set([...root.querySelectorAll(".cascade-item[id]")].map((el) => el.id));
+    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage, seen };
   }
 
   // Motion tokens live in CSS (:root --dur-*); JS reads them so both stay in step.
@@ -310,6 +312,10 @@
       return; // the toast is armed when the replay ends
     }
     if (before) {
+      // Moving a node restarts its CSS animation; finish it at once for rows that were already there.
+      body.querySelectorAll(".cascade-item[id]").forEach((el) => {
+        if (before.seen.has(el.id)) el.getAnimations().forEach((a) => a.finish());
+      });
       animateChanges(body, before);
       if (!reducedMotion()) {
         playScene(body);

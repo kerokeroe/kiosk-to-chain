@@ -5,18 +5,18 @@
   {% endfor %}{% endfor %}
 {% endset %}
 <div class="actions-grid">
-  <form class="form" hx-post="/actions/next-day" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
+  <form class="form cascade-item" style="--i: 0" hx-post="/actions/next-day" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
     <button class="btn btn-primary btn-big {{ 'highlight' if onboarding == 2 }}" type="submit">▶ Следующий день <kbd>␣</kbd></button>
     <span class="info" tabindex="0" title="Покупатели, аренда и зарплата, вечером — автозаказ по правилам. Клавиши: пробел или →." aria-label="Покупатели, аренда и зарплата, вечером — автозаказ по правилам. Клавиши: пробел или →.">ⓘ</span>
   </form>
 
-  <form class="form" hx-post="/actions/simulate" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
+  <form class="form cascade-item" style="--i: 1" hx-post="/actions/simulate" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
     <input type="hidden" name="days" value="30">
     <button class="btn btn-primary" type="submit">⏩ Симулировать 30 дней</button>
     <span class="info" tabindex="0" title="30 раз «Следующий день» подряд, в конце — итог: какие параметры были, какие стали и почему." aria-label="30 раз «Следующий день» подряд, в конце — итог: какие параметры были, какие стали и почему.">ⓘ</span>
   </form>
 
-  <form class="form" hx-post="/actions/buy" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
+  <form class="form cascade-item" style="--i: 2" hx-post="/actions/buy" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
     <b class="form-title">Закупка</b>
     <label class="field field-grow"><span class="field-label">Товар</span>
       <select name="target">{{ targets }}</select></label>
@@ -25,7 +25,7 @@
     <button class="btn {{ 'highlight' if onboarding == 1 }}" type="submit">Купить</button>
   </form>
 
-  <form class="form" hx-post="/actions/price" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
+  <form class="form cascade-item" style="--i: 3" hx-post="/actions/price" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
     <b class="form-title">Цена</b>
     <label class="field field-grow"><span class="field-label">Товар</span>
       <select name="target">{{ targets }}</select></label>
@@ -34,7 +34,7 @@
     <button class="btn" type="submit">Изменить</button>
   </form>
 
-  <form class="form" hx-post="/actions/withdraw" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
+  <form class="form cascade-item" style="--i: 4" hx-post="/actions/withdraw" hx-target="#game-body" hx-swap="morph:outerHTML transition:true">
     <b class="form-title">Вывод владельцу</b>
     <label class="field field-grow"><span class="field-label">Из кассы точки</span>
     <select name="outlet">
