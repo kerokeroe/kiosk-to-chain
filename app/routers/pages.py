@@ -30,6 +30,7 @@ def game_context(
         "adapt_rows": queries.adaptation_rows(game),
         "why": queries.why_log(session, game.id),
         "accuracy": queries.accuracy_lines(game),
+        "orders": queries.order_lines(game),
         "summary": summary,
         "receipt": receipt,  # daily report shown as a till receipt right after "Next day"
         "effects": effects or {},  # what happened on the shelves today: drives the scene animation

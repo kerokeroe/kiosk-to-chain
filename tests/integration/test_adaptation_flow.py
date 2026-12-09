@@ -179,3 +179,27 @@ def test_reset_starts_a_new_accuracy_score():
         game_service.reset_adaptation(session, game)
         water = params_of(game, "water")
         assert (water.acc_days, water.acc_abs_err) == (0, 0.0) and water.last_sales is not None
+
+
+def test_why_panel_breaks_down_last_evenings_order(client):
+    client.post("/actions/next-day")
+    r = client.get("/")
+    assert "Автозаказ вечером дня 1" in r.text
+    assert r.text.count("− остаток") == 3  # one breakdown per kiosk product
+
+
+def test_order_note_matches_the_journal():
+    with new_session() as session:
+        game = game_service.create_game(session, "t", seed=42)
+        for _ in range(5):
+            game_service.next_day(session, game)
+        day = game.current_day - 1
+        water = params_of(game, "water")
+        qty = session.scalar(
+            select(OperationLine.quantity).join(Operation)
+            .where(Operation.source == Source.AUTO, Operation.day_number == day, OperationLine.product_id == "water")
+        )
+        if qty:
+            assert f"заказано {qty} " in water.order_note
+        else:
+            assert "не заказывали" in water.order_note or "пропущен" in water.order_note

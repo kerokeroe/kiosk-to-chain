@@ -3,6 +3,12 @@
 <ul class="accuracy">
   {% for line in accuracy %}<li>{{ line }}</li>{% endfor %}
 </ul>
+{% if orders %}
+<h3 class="why-sub">Автозаказ вечером дня {{ game.current_day - 1 }}</h3>
+<ul class="accuracy">
+  {% for line in orders %}<li>{{ line }}</li>{% endfor %}
+</ul>
+{% endif %}
 <h3 class="why-sub">Изменения параметров</h3>
 {% endif %}
 <ul class="feed why" tabindex="0" aria-label="Почему изменились параметры, новые сверху">

@@ -7,7 +7,7 @@ from random import Random
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.game import accuracy, adaptation, defaults, simulation
+from app.game import accuracy, adaptation, defaults, explain, simulation
 from app.game.catalog import PRODUCTS_BY_ID, Product, products_for
 from app.game.domain import STAGE_LABELS, STAGE_UNLOCKS, EventKind, OperationType, Source, Stage
 from app.game.progression import PROFILES, SECOND_OUTLET_START_CASH, check_upgrade, new_products, pay_upgrade
@@ -243,7 +243,12 @@ def next_day(session: Session, game: Game) -> str:
         _write_back(outlet, state)
         _record(session, game, day, result.ops, result.events)
         customers += result.customers
-        _adapt(session, game, outlet, day, result.products)
+        ordered: dict[str, int] = {}
+        for op in result.ops:
+            if op.source == Source.AUTO:
+                for line in op.lines:
+                    ordered[line.product_id] = ordered.get(line.product_id, 0) + line.quantity
+        _adapt(session, game, outlet, day, result.products, ordered)
     session.flush()
 
     _maybe_upgrade(session, game, day)
@@ -391,7 +396,9 @@ def _manual_purchases(session: Session, outlet_id: int, day: int) -> dict[str, i
     )
 
 
-def _adapt(session: Session, game: Game, outlet: Outlet, day: int, products: list[simulation.ProductDay]) -> None:
+def _adapt(
+    session: Session, game: Game, outlet: Outlet, day: int, products: list[simulation.ProductDay], ordered: dict[str, int]
+) -> None:
     """After the day: learn from it. New values only affect the next auto-orders."""
     manual = _manual_purchases(session, outlet.id, day)
     rows = {row.product_id: row for row in outlet.params}
@@ -406,6 +413,17 @@ def _adapt(session: Session, game: Game, outlet: Outlet, day: int, products: lis
             manual_qty=manual.get(d.product_id, 0),
             rule_enabled=row.rule_enabled,
             manual_weight=row.override_weight,
+        )
+        # This evening's auto-order used the values from before today's adaptation: explain it with them.
+        row.order_note = explain.order_breakdown(
+            facts.product,
+            forecast=row.forecast_level,
+            safety_stock=row.safety_stock,
+            leftover=d.leftover,
+            reorder_point=row.reorder_point,
+            order_qty=row.order_qty,
+            ordered=ordered.get(d.product_id, 0),
+            rule_enabled=row.rule_enabled,
         )
         # Score yesterday evening's forecast against today's sales before learning from them.
         _store_accuracy(row, accuracy.score_day(load_accuracy(row), row.forecast_level, facts.sold, facts.censored))

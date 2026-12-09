@@ -288,6 +288,17 @@ def accuracy_lines(game: Game) -> list[str]:
     return lines
 
 
+def order_lines(game: Game) -> list[str]:
+    """Last evening's auto-order per outlet + product, in plain words."""
+    several = len(game.outlets) > 1
+    return [
+        f"{outlet.name}. {row.order_note}" if several else row.order_note
+        for outlet in game.outlets
+        for row in outlet.params
+        if row.order_note
+    ]
+
+
 def why_log(session: Session, game_id: int, limit: int = 40) -> list[AdaptationLog]:
     return list(
         session.scalars(

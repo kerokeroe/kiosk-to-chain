@@ -180,6 +180,8 @@ class AdaptationParams(Base):
     acc_err: Mapped[float] = mapped_column(default=0.0)
     acc_naive_abs: Mapped[float] = mapped_column(default=0.0)
     last_sales: Mapped[int | None] = mapped_column(default=None)
+    # Last evening's auto-order in plain words (game/explain.py), shown in the "Why" panel.
+    order_note: Mapped[str] = mapped_column(String(300), default="")
 
     outlet: Mapped[Outlet] = relationship(back_populates="params")
 
