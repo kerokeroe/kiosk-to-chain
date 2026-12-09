@@ -174,6 +174,12 @@ class AdaptationParams(Base):
     stockout_streak: Mapped[int] = mapped_column(default=0)
     leftover_streak: Mapped[int] = mapped_column(default=0)
     updated_on_day: Mapped[int] = mapped_column(default=0)
+    # Forecast accuracy, see game/accuracy.py: sums over the scored days.
+    acc_days: Mapped[int] = mapped_column(default=0)
+    acc_abs_err: Mapped[float] = mapped_column(default=0.0)
+    acc_err: Mapped[float] = mapped_column(default=0.0)
+    acc_naive_abs: Mapped[float] = mapped_column(default=0.0)
+    last_sales: Mapped[int | None] = mapped_column(default=None)
 
     outlet: Mapped[Outlet] = relationship(back_populates="params")
 

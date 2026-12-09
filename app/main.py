@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 
 from app import config, models  # noqa: F401  (models must be imported before create_all)
-from app.db import Base, make_engine
+from app.db import Base, check_schema, make_engine
 from app.routers import actions, pages, partials
 from app.services.game_service import ensure_demo_game
 
@@ -19,6 +19,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         Base.metadata.create_all(engine)  # no Alembic: the schema is created on startup
+        check_schema(engine, Base.metadata)  # an old database file: stop with a clear message
         with session_factory() as session:
             ensure_demo_game(session, config.DEMO_SEED)
         yield

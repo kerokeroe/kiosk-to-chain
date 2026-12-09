@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi import Request
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, MetaData, create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.pool import StaticPool
 
@@ -33,6 +33,29 @@ def make_engine(url: str) -> Engine:
         dbapi_connection.execute("PRAGMA foreign_keys=ON")
 
     return engine
+
+
+class StaleSchemaError(RuntimeError):
+    """The database file was made by an older version of the app."""
+
+
+def check_schema(engine: Engine, metadata: MetaData) -> None:
+    """There are no migrations: create_all adds missing tables but not missing columns.
+    Fail at startup with a plain message instead of an SQL error on the first request."""
+    insp = inspect(engine)
+    missing = [
+        f"{table.name}.{column.name}"
+        for table in metadata.sorted_tables
+        if insp.has_table(table.name)
+        for column in table.columns
+        if column.name not in {c["name"] for c in insp.get_columns(table.name)}
+    ]
+    if missing:
+        raise StaleSchemaError(
+            f"База данных {engine.url.render_as_string(hide_password=True)} создана старой версией приложения: "
+            f"нет колонок {', '.join(missing)}. Миграций в проекте нет. Удалите файл базы и запустите снова, "
+            "демо-игра создастся заново."
+        )
 
 
 def get_session(request: Request) -> Iterator[Session]:

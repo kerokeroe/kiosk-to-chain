@@ -378,6 +378,9 @@ input[type=checkbox]:active { transform: scale(.9); }
 .event-adaptation { border-left-color: var(--color-info-line); }
 .event-stage { border-left-color: var(--color-brand); font-weight: 600; }
 .why .event { flex-wrap: wrap; }
+.why-sub { margin: 0 0 .4rem; font: 600 .78rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
+.accuracy { list-style: none; padding: 0; margin: 0 0 .9rem; font-size: .84rem; }
+.accuracy li { padding: .3rem 0; border-bottom: 1px dashed var(--color-border); font-variant-numeric: tabular-nums; }
 .feed .event.is-new { animation: event-in var(--dur-normal) var(--ease-out) both; }
 @keyframes event-in { from { opacity: 0; transform: translateY(-4px); } }
 .recon { margin-bottom: .75rem; }

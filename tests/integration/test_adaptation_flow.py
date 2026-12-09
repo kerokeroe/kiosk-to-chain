@@ -4,8 +4,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db import Base, make_engine
 from app.game import adaptation
 from app.game.catalog import PRODUCTS_BY_ID
-from app.game.domain import OperationType, Source
-from app.models import AdaptationLog, AdaptationParams, Operation, OperationLine
+from app.game.domain import EventKind, OperationType, Source
+from app.models import AdaptationLog, AdaptationParams, GameEvent, Operation, OperationLine
 from app.services import game_service, queries
 
 
@@ -146,3 +146,36 @@ def test_adaptation_continues_from_the_players_value():
             .where(AdaptationLog.param == "reorder_point", AdaptationLog.signal != adaptation.Signal.MANUAL_SETTING.value)
         ).first()
         assert (log.old_value, log.new_value) == (40, 32)  # from the player's 40, at most -20%
+
+
+def test_why_panel_shows_forecast_accuracy_per_product(client):
+    client.post("/actions/simulate", data={"days": "14"})
+    r = client.get("/")
+    assert "Точность прогноза" in r.text
+    assert r.text.count("«как вчера» MAE") == 3  # one line per kiosk product
+
+
+def test_accuracy_counts_only_days_without_stockout():
+    with new_session() as session:
+        game = game_service.create_game(session, "t", seed=42)
+        for _ in range(14):
+            game_service.next_day(session, game)
+        stockout_days = set(
+            session.scalars(
+                select(GameEvent.day_number)
+                .where(GameEvent.kind == EventKind.STOCK_OUT, GameEvent.message.contains("Вода"))
+            )
+        )
+        water = params_of(game, "water")
+        assert water.acc_days == 14 - len(stockout_days | {1})  # day 1 has no "yesterday" to compare with
+        assert water.last_sales is not None
+
+
+def test_reset_starts_a_new_accuracy_score():
+    with new_session() as session:
+        game = game_service.create_game(session, "t", seed=42)
+        for _ in range(10):
+            game_service.next_day(session, game)
+        game_service.reset_adaptation(session, game)
+        water = params_of(game, "water")
+        assert (water.acc_days, water.acc_abs_err) == (0, 0.0) and water.last_sales is not None

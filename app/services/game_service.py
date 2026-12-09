@@ -7,13 +7,13 @@ from random import Random
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.game import adaptation, defaults, simulation
+from app.game import accuracy, adaptation, defaults, simulation
 from app.game.catalog import PRODUCTS_BY_ID, Product, products_for
 from app.game.domain import STAGE_LABELS, STAGE_UNLOCKS, EventKind, OperationType, Source, Stage
 from app.game.progression import PROFILES, SECOND_OUTLET_START_CASH, check_upgrade, new_products, pay_upgrade
 from app.game.simulation import EventDraft, GameError, OpDraft, OutletState, Rule, Shelf, fmt_rub
 from app.models import AdaptationLog, AdaptationParams, Day, Game, GameEvent, Operation, OperationLine, Outlet, StockItem
-from app.services.queries import EXPENSE_TYPES
+from app.services.queries import EXPENSE_TYPES, load_accuracy
 
 DEMO_GAME_NAME = "Демо-игра"
 
@@ -36,6 +36,11 @@ def _load_params(row: AdaptationParams) -> adaptation.AdaptParams:
         stockout_streak=row.stockout_streak,
         leftover_streak=row.leftover_streak,
     )
+
+
+def _store_accuracy(row: AdaptationParams, a: accuracy.Accuracy) -> None:
+    row.acc_days, row.acc_abs_err, row.acc_err, row.acc_naive_abs = a.days, a.abs_err, a.err, a.naive_abs
+    row.last_sales = a.last_sales
 
 
 def _store_params(row: AdaptationParams, p: adaptation.AdaptParams) -> None:
@@ -402,6 +407,8 @@ def _adapt(session: Session, game: Game, outlet: Outlet, day: int, products: lis
             rule_enabled=row.rule_enabled,
             manual_weight=row.override_weight,
         )
+        # Score yesterday evening's forecast against today's sales before learning from them.
+        _store_accuracy(row, accuracy.score_day(load_accuracy(row), row.forecast_level, facts.sold, facts.censored))
         new, changes = adaptation.adapt_day(_load_params(row), facts, adaptive=row.adaptive)
         _store_params(row, new)
         row.updated_on_day = day
@@ -474,6 +481,8 @@ def reset_adaptation(session: Session, game: Game) -> str:
                     count += 1
             _store_params(row, initial)
             row.override_weight = defaults.INITIAL_OVERRIDE_WEIGHT
+            # A new forecast starts a new score; yesterday's sales are still a fact.
+            _store_accuracy(row, accuracy.Accuracy(last_sales=row.last_sales))
     message = f"Адаптация сброшена: {count} параметров вернулись к исходным значениям." if count else "Адаптация уже в исходном состоянии."
     _event(session, game, EventKind.ADAPTATION, message)
     session.commit()

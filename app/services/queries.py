@@ -6,7 +6,7 @@ from math import ceil
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.game import adaptation
+from app.game import accuracy, adaptation
 from app.game.catalog import PRODUCTS, PRODUCTS_BY_ID, Product
 from app.game.domain import OperationType, Source
 from app.models import AdaptationLog, AdaptationParams, Game, Operation, OperationLine, Outlet, StockItem
@@ -271,6 +271,21 @@ def adaptation_rows(game: Game) -> list[AdaptRow]:
         for o in game.outlets
         for row in o.params
     ]
+
+
+def load_accuracy(row: AdaptationParams) -> accuracy.Accuracy:
+    return accuracy.Accuracy(row.acc_days, row.acc_abs_err, row.acc_err, row.acc_naive_abs, row.last_sales)
+
+
+def accuracy_lines(game: Game) -> list[str]:
+    """One line per outlet + product for the "Why" panel: MAE, bias, naive comparison."""
+    several = len(game.outlets) > 1
+    lines = []
+    for outlet in game.outlets:
+        for row in outlet.params:
+            name = PRODUCTS_BY_ID[row.product_id].name
+            lines.append(accuracy.summary(f"{outlet.name}, {name}" if several else name, load_accuracy(row)))
+    return lines
 
 
 def why_log(session: Session, game_id: int, limit: int = 40) -> list[AdaptationLog]:
