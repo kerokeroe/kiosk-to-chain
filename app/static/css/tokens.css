@@ -68,4 +68,5 @@
   --color-scanline: rgb(0 0 0 / .18);
   --color-glare: rgb(252 248 239 / .035);
   --color-shade: rgb(0 0 0 / .55);
+  --color-focus-glow: rgb(247 209 105 / .22);  /* accent-300 at 22%: soft halo around a focused field */
 }
