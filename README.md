@@ -54,6 +54,7 @@ uv run uvicorn app.main:app --reload
 | ![После 30 дней](docs/screenshots/06-top-after-30-days.png) После 30 дней: магазин, полки, итог адаптации | ![Параметры адаптации](docs/screenshots/04-adaptation-params.png) Параметры: текущие vs исходные |
 | ![Почему, лента, сверка](docs/screenshots/05-why-feed-reconciliation.png) «Почему», лента с иконками по типу события, сверка | ![Автозаказ](docs/screenshots/10-autoorder-setting.png) «⚙ Автозаказ» у каждого товара |
 | ![Журнал](docs/screenshots/07-journal-filtered.png) Журнал: поиск и фильтры, «было → стало» | ![Мобильный](docs/screenshots/09-mobile.png) Узкий экран |
+| ![Сцена дня](docs/screenshots/12-scene-day.png) Закрытый день на полках: проданное исчезает, над кассой «+сумма», пустая полка мигает, грузовик автозаказа | ![Проигрыш симуляции](docs/screenshots/13-simulate-replay.png) «Симулировать 30 дней» проигрывается по дням, на новой стадии — конфетти |
 
 ## Ручная проверка
 
