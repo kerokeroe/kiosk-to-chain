@@ -20,15 +20,23 @@
   </header>
   {# First-visit title screen. Hidden by default; app.js shows it once (localStorage). #}
   <div id="intro" class="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-title">
-    <div class="intro-box">
-      <div class="intro-counter" aria-hidden="true"><span id="intro-count">000</span></div>
-      <h1 id="intro-title">От ларька до торговой сети</h1>
-      <p>Закупайте товар и ставьте цены: покупатели приходят каждый день.</p>
-      <p>Автозаказ докупает товар сам и учится на продажах; панель «Почему» объясняет каждое изменение.</p>
-      <p>Копите выручку и кассу: ларёк станет магазином, магазин — сетью.</p>
-      <div class="intro-actions">
-        <button id="intro-start" class="btn btn-primary" type="button">Начать</button>
-        <button id="intro-skip" class="btn" type="button">Пропустить</button>
+    <div class="intro-screen">
+      <div class="intro-hud" aria-hidden="true"><span><span class="stage-marker">■</span> Новая игра</span><span>День 001</span></div>
+      <div class="intro-box">
+        <span class="vhs-stripe intro-stripe" aria-hidden="true"></span>
+        <h1 id="intro-title">От ларька до торговой сети</h1>
+        <ul class="intro-rules">
+          <li>Закупайте товар и ставьте цены: покупатели приходят каждый день.</li>
+          <li>Автозаказ докупает товар сам и учится на продажах; панель «Почему» объясняет каждое изменение.</li>
+          <li>Копите выручку и кассу: ларёк станет магазином, магазин — сетью.</li>
+        </ul>
+        <div class="intro-actions">
+          <button id="intro-start" class="btn btn-primary btn-big" type="button">Начать</button>
+          <button id="intro-skip" class="btn btn-big" type="button">Пропустить</button>
+        </div>
+      </div>
+      <div class="intro-load" aria-hidden="true">
+        <span>Загрузка</span><span class="intro-bar"><span class="intro-bar-fill"></span></span><span id="intro-count">000</span>
       </div>
     </div>
   </div>
