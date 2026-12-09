@@ -137,6 +137,11 @@ def _round_up(x: float) -> float:
     return ceil(x * 100 - 1e-9) / 100
 
 
+def _pct(x: float) -> str:
+    """0.401 -> "40,1%". One decimal, so a value just over a threshold never reads "40% > 40%"."""
+    return f"{x * 100:.1f}".replace(".", ",") + "%"
+
+
 def _days(n: int) -> str:
     return f"{n} дня подряд" if n < 5 else f"{n} дней подряд"
 
@@ -174,10 +179,10 @@ def adapt_alpha(p: AdaptParams, f: DayFacts) -> Result:
     small error -> alpha -0.05 (smooth random spikes). Bounds [0.1, 0.6]."""
     if p.error_avg > ERROR_HIGH:
         new = min(ALPHA_MAX, p.alpha + ALPHA_STEP)
-        why = f"прогноз ошибается: средняя ошибка {p.error_avg:.0%} > {ERROR_HIGH:.0%}, быстрее подстраиваемся под новые продажи"
+        why = f"прогноз ошибается: средняя ошибка {_pct(p.error_avg)} > {ERROR_HIGH:.0%}, быстрее подстраиваемся под новые продажи"
     elif p.error_avg < ERROR_LOW:
         new = max(ALPHA_MIN, p.alpha - ALPHA_STEP)
-        why = f"прогноз точный: средняя ошибка {p.error_avg:.0%} < {ERROR_LOW:.0%}, сильнее сглаживаем случайные всплески"
+        why = f"прогноз точный: средняя ошибка {_pct(p.error_avg)} < {ERROR_LOW:.0%}, сильнее сглаживаем случайные всплески"
     else:
         return p, []
     new = round(new, 2)

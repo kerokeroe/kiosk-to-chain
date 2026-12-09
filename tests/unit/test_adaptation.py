@@ -76,7 +76,12 @@ def test_streaks_count_stockouts_and_leftovers():
 def test_alpha_goes_up_on_big_forecast_error():
     new, [c] = adapt_alpha(params(alpha=0.3, error_avg=0.5), facts())
     assert new.alpha == 0.35 and c.signal == Signal.FORECAST_ERROR
-    assert c.reason.startswith("Вода: alpha была 0.30 стала 0.35") and "50%" in c.reason
+    assert c.reason.startswith("Вода: alpha была 0.30 стала 0.35") and "50,0%" in c.reason
+
+
+def test_alpha_reason_never_reads_equal_numbers_as_greater():
+    _, [c] = adapt_alpha(params(alpha=0.3, error_avg=0.401), facts())
+    assert "средняя ошибка 40,1% > 40%" in c.reason
 
 
 def test_alpha_goes_down_on_small_forecast_error():
