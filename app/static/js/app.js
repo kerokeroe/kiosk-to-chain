@@ -134,8 +134,8 @@
     });
   }
 
-  function celebrateStage(root) {
-    const card = root.querySelector(`[data-stage-card="${root.dataset.stage}"]`);
+  function celebrateStage(root, stage = root.dataset.stage) {
+    const card = root.querySelector(`[data-stage-card="${stage}"]`);
     if (card) {
       card.classList.add("is-reached");
       setTimeout(() => card.classList.remove("is-reached"), 1600);
@@ -153,6 +153,84 @@
     document.body.append(layer);
     setTimeout(() => layer.remove(), 2400);
   }
+
+  // --- "Simulate 30 days" replays day by day ----------------------------------------
+  // The server already ran every day; #sim-frames holds the KPI after each one. We show
+  // them at ~0.1 s per day, then reveal the summary and the message. Esc or any new
+  // action jumps to the end.
+  const FRAME_MS = 100;
+  let stopReplay = null;
+
+  function replay(root, frames, old) {
+    const total = frames.length * FRAME_MS;
+    const el = (key) => root.querySelector(`[data-key="${key}"]`);
+    const driven = { day: (f) => f.day + 1, cash: (f) => f.cash, revenue: (f) => f.revenue, result: (f) => f.result };
+    const tills = root.querySelectorAll(".outlet-cash");
+    if (tills.length === 1) driven[tills[0].dataset.key] = (f) => f.cash; // one outlet: its till is the whole cash
+    const pending = [root.querySelector(".summary"), root.querySelector(".toast")].filter(Boolean);
+    pending.forEach((n) => n.classList.add("is-pending"));
+
+    // Everything the frames do not cover counts up over the whole replay.
+    root.querySelectorAll("[data-key]").forEach((n) => {
+      const from = old.counts[n.dataset.key], to = Number(n.dataset.count);
+      if (!(n.dataset.key in driven) && from !== undefined && from !== to) countUp(n, from, to, total);
+    });
+    root.querySelectorAll("[data-bar]").forEach((n) => { n.style.transition = `width ${total}ms linear`; });
+
+    // Show the stage the run started from, and move it on the day the frame says.
+    const cards = [...root.querySelectorAll("[data-stage-card]")];
+    const stages = cards.map((n) => n.dataset.stageCard);
+    const pill = root.querySelector("#stage-pill");
+    const final = { cards: cards.map((n) => n.className), pill: pill && [pill.className, pill.textContent] };
+    const showStage = (at) => {
+      cards.forEach((n, k) => { n.classList.toggle("done", k < at); n.classList.toggle("current", k === at); });
+      if (pill) { pill.className = `pill stage-${stages[at]}`; pill.textContent = cards[at].querySelector(".stage-name").textContent; }
+    };
+    let stageAt = stages.indexOf(old.stage);
+    if (stageAt >= 0) showStage(stageAt);
+    const player = document.createElement("div");
+    player.className = "sim-player";
+    player.setAttribute("role", "status");
+    player.innerHTML = '<span>⏩ СИМУЛЯЦИЯ</span> <b></b> <button type="button">Пропустить</button>';
+    document.body.append(player);
+    const counter = player.querySelector("b");
+
+    let i = 0;
+    const show = (f) => {
+      counter.textContent = `ДЕНЬ ${format(f.day, "day")} · ${i + 1}/${frames.length}`;
+      for (const [key, pick] of Object.entries(driven)) {
+        const n = el(key);
+        if (n) n.textContent = format(pick(f), n.dataset.format);
+      }
+      if (f.stage_up && stageAt + 1 < stages.length) {
+        showStage(++stageAt);
+        celebrateStage(root, stages[stageAt]);
+      }
+    };
+    const finish = () => {
+      clearInterval(timer);
+      stopReplay = null;
+      for (const key of Object.keys(driven)) {
+        const n = el(key);
+        if (n) n.textContent = format(Number(n.dataset.count), n.dataset.format);
+      }
+      root.querySelectorAll("[data-bar]").forEach((n) => { n.style.transition = ""; });
+      cards.forEach((n, k) => { n.className = final.cards[k]; });
+      if (pill) [pill.className, pill.textContent] = final.pill;
+      pending.forEach((n) => n.classList.remove("is-pending"));
+      player.remove();
+      armToast();
+    };
+    player.querySelector("button").addEventListener("click", finish);
+    const timer = setInterval(() => {
+      if (i >= frames.length) { finish(); return; }
+      show(frames[i]);
+      i += 1;
+    }, FRAME_MS);
+    stopReplay = finish;
+  }
+  document.addEventListener("htmx:beforeRequest", () => { if (stopReplay) stopReplay(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stopReplay) stopReplay(); });
 
   // --- Toast: success messages and the day receipt leave by themselves ----------------
   // Errors stay until closed: the player has to read what went wrong. One module-level
@@ -182,6 +260,12 @@
   document.addEventListener("htmx:afterSwap", (e) => {
     const body = document.getElementById("game-body");
     if (!body || e.detail.target !== body) return;
+    const frames = body.querySelector("#sim-frames");
+    if (frames && before && !reducedMotion()) {
+      replay(body, JSON.parse(frames.textContent), before);
+      before = null;
+      return; // the toast is armed when the replay ends
+    }
     if (before) {
       animateChanges(body, before);
       if (!reducedMotion()) {
@@ -204,6 +288,7 @@
     if (e.key === " " && target && target.closest(ACTIVATES_ON_SPACE)) return; // Space presses that control
     const intro = document.getElementById("intro");
     if (intro && !intro.hidden) return;
+    if (stopReplay) { e.preventDefault(); return; } // let the replay finish (Esc skips it)
     const form = document.querySelector("form[hx-post='/actions/next-day']");
     if (!form || form.classList.contains("htmx-request")) return; // one day at a time
     e.preventDefault(); // no page scroll on Space

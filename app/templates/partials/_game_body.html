@@ -2,7 +2,7 @@
 <div class="daybar">
   <span class="pill">{{ game.name }}</span>
   <span class="pill">ДЕНЬ <b data-count="{{ game.current_day }}" data-key="day" data-format="day">{{ "%03d"|format(game.current_day) }}</b></span>
-  <span class="pill stage-{{ game.stage.value }}">{{ STAGE_LABELS[game.stage] }}</span>
+  <span class="pill stage-{{ game.stage.value }}" id="stage-pill">{{ STAGE_LABELS[game.stage] }}</span>
 </div>
 
 {# Result of the last action: a toast pinned to the top of the viewport, visible without scrolling. #}
@@ -68,6 +68,7 @@
   <div id="scene">{% include "partials/_scene.html" %}</div>
 </section>
 
+{% if frames %}<script type="application/json" id="sim-frames">{{ frames|tojson }}</script>{% endif %}
 {% if summary %}{% include "partials/_sim_summary.html" %}{% endif %}
 
 <div id="kpis">{% include "partials/_kpis.html" %}</div>

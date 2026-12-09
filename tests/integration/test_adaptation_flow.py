@@ -6,7 +6,7 @@ from app.game import adaptation
 from app.game.catalog import PRODUCTS_BY_ID
 from app.game.domain import OperationType, Source
 from app.models import AdaptationLog, AdaptationParams, Operation, OperationLine
-from app.services import game_service
+from app.services import game_service, queries
 
 
 def new_session():
@@ -24,6 +24,27 @@ def test_simulate_30_days_shows_before_after_and_reasons(client):
     assert r.status_code == 200 and "Итог: дни 1–30" in r.text
     assert "class=\"num changed\"" in r.text  # at least one parameter differs from the start
     assert "Изменений по сигналам" in r.text and "порог был" in r.text
+
+
+def test_simulate_response_carries_one_replay_frame_per_day(client):
+    r = client.post("/actions/simulate", data={"days": "30"})
+    assert '<script type="application/json" id="sim-frames">' in r.text
+    assert '"day": 30' in r.text and '"day": 31' not in r.text
+
+
+def test_sim_frames_end_at_the_current_kpi_and_mark_the_stage_day():
+    session = new_session()
+    game = game_service.create_game(session, "t", seed=42)
+    game_service.next_day(session, game)  # frames build on whatever came before the run
+    start = queries.kpis(session, game)
+    summary = game_service.simulate_days(session, game, 30)
+    frames = queries.sim_frames(session, game, summary.first_day, summary.last_day, start)
+
+    end = queries.kpis(session, game)
+    assert [f["day"] for f in frames] == list(range(2, 32))
+    assert (frames[-1]["cash"], frames[-1]["revenue"], frames[-1]["result"]) == (end.store_cash, end.revenue, end.result)
+    upgrades = session.scalars(select(Operation.day_number).where(Operation.type == OperationType.UPGRADE)).all()
+    assert [f["day"] for f in frames if f["stage_up"]] == sorted(set(upgrades)) != []
 
 
 def test_reset_restores_initial_values_and_logs_it(client):

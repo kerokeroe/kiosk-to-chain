@@ -170,6 +170,30 @@ def reconcile(session: Session, game: Game) -> list[OutletCheck]:
     return checks
 
 
+def sim_frames(session: Session, game: Game, first_day: int, last_day: int, start: Kpis) -> list[dict]:
+    """KPI after each simulated day, so the screen can replay a fast-forward day by day.
+    Built from the journal on top of the KPI before the run; the last frame equals kpis()."""
+    rows = session.execute(
+        select(Operation.day_number, Operation.type, func.sum(Operation.amount))
+        .where(Operation.game_id == game.id, Operation.day_number.between(first_day, last_day))
+        .group_by(Operation.day_number, Operation.type)
+    ).all()
+    by_day: dict[int, dict[OperationType, int]] = {}
+    for day, op_type, amount in rows:
+        by_day.setdefault(day, {})[op_type] = amount
+    cash, revenue, result = start.store_cash, start.revenue, start.result
+    frames = []
+    for day in range(first_day, last_day + 1):
+        sums = by_day.get(day, {})
+        cash += sum(sums.values())
+        revenue += sums.get(OperationType.SALE, 0)
+        result += sum(sums.get(t, 0) for t in (OperationType.SALE, OperationType.DELIVERY, *EXPENSE_TYPES))
+        frames.append(
+            {"day": day, "cash": cash, "revenue": revenue, "result": result, "stage_up": OperationType.UPGRADE in sums}
+        )
+    return frames
+
+
 @dataclass
 class ShelfEffect:
     sold: int = 0  # units customers took today

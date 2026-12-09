@@ -275,3 +275,14 @@ body { overflow-anchor: none; }
 kbd { font: .75em var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 .3em; margin-left: .35em; opacity: .8; }
 /* The adaptation tables keep their original type: the register face is for money and counters. */
 #adaptation-card .num, .summary .num { font-family: inherit; font-size: inherit; }
+
+/* "Simulate 30 days" replay (app.js replay): a till display counting the days. */
+.is-pending { display: none !important; }
+.sim-player {
+  position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 100;
+  display: flex; gap: .75rem; align-items: center; padding: .5rem .9rem;
+  background: var(--display); color: var(--digit); font-family: var(--mono); font-variant-numeric: tabular-nums;
+  border-radius: var(--radius);
+}
+.sim-player b { font-size: 1.15rem; }
+.sim-player button { font: inherit; font-size: .8rem; background: transparent; color: var(--digit); border: 1px solid var(--digit); border-radius: 4px; padding: .15rem .5rem; cursor: pointer; }

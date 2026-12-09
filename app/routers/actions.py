@@ -53,11 +53,17 @@ def _run(request: Request, session: SessionDep, game: GameDep, action: Callable[
     except GameError as exc:
         session.rollback()
         message, error = str(exc), True
-    return templates.TemplateResponse(
-        request, "partials/_game_body.html", game_context(
-            session, game, message, error, extra.get("summary"), extra.get("receipt"), extra.get("effects")
-        )
+    context = game_context(
+        session,
+        game,
+        message,
+        error,
+        summary=extra.get("summary"),
+        receipt=extra.get("receipt"),
+        effects=extra.get("effects"),
+        frames=extra.get("frames"),
     )
+    return templates.TemplateResponse(request, "partials/_game_body.html", context)
 
 
 @router.post("/next-day")
@@ -106,8 +112,11 @@ def simulate(request: Request, session: SessionDep, game: GameDep, days: FormStr
     extra: dict = {}
 
     def action() -> str:
+        start = queries.kpis(session, game)
         summary = game_service.simulate_days(session, game, parse_qty(days))
         extra["summary"] = summary
+        # Day-by-day KPI so the screen can replay the run before showing the summary.
+        extra["frames"] = queries.sim_frames(session, game, summary.first_day, summary.last_day, start)
         return f"Просимулированы дни {summary.first_day}–{summary.last_day}. Итог адаптации — ниже."
 
     return _run(request, session, game, action, extra)
