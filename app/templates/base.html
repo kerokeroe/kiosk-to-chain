@@ -6,11 +6,26 @@
   <title>{% block title %}От ларька до торговой сети{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
   <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">🏪 От ларька до торговой сети</div>
   </header>
+  {# First-visit title screen. Hidden by default; app.js shows it once (localStorage). #}
+  <div id="intro" class="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="intro-box">
+      <div class="intro-counter" aria-hidden="true"><span id="intro-count">000</span></div>
+      <h1 id="intro-title">От ларька до торговой сети</h1>
+      <p>Закупайте товар и ставьте цены: покупатели приходят каждый день.</p>
+      <p>Автозаказ докупает товар сам и учится на продажах; панель «Почему» объясняет каждое изменение.</p>
+      <p>Копите выручку и кассу: ларёк станет магазином, магазин — сетью.</p>
+      <div class="intro-actions">
+        <button id="intro-start" class="btn btn-primary" type="button">Начать</button>
+        <button id="intro-skip" class="btn" type="button">Пропустить</button>
+      </div>
+    </div>
+  </div>
   <main class="container">
     {% block content %}{% endblock %}
   </main>

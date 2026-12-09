@@ -211,3 +211,14 @@ body { overflow-anchor: none; }
 .receipt dl { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; margin: 0; }
 .receipt dd { margin: 0; text-align: right; }
 .receipt .total { border-top: 1px dashed var(--ink); padding-top: .3rem; margin-top: .2rem; font-weight: 700; }
+
+/* First-visit title screen */
+.intro { position: fixed; inset: 0; z-index: 200; background: var(--display); color: #E9ECE4; display: grid; place-items: center; padding: 1rem; }
+.intro[hidden] { display: none; }
+.intro-box { max-width: 34rem; }
+.intro-counter { font: 700 clamp(3rem, 12vw, 6rem)/1 var(--mono); color: var(--digit); font-variant-numeric: tabular-nums; margin-bottom: .75rem; }
+.intro h1 { font-size: 1.6rem; margin: 0 0 .75rem; }
+.intro p { margin: .35rem 0; color: #C9CEC3; }
+.intro-actions { display: flex; gap: .75rem; margin-top: 1.25rem; }
+.intro .btn { font-size: 1rem; padding: .55rem 1.2rem; }
+.intro .btn:not(.btn-primary) { background: transparent; color: #E9ECE4; border-color: #59614F; }

@@ -43,3 +43,11 @@ def test_auto_order_setting_is_findable(client):
     assert "кнопка «⚙ Автозаказ» в таблице" in html
     html = client.post("/actions/rule", data={"target": "1:water", "reorder_point": "8", "order_qty": "30"}).text
     assert "⚙ Автозаказ: выключен" in html
+
+
+def test_title_screen_is_in_the_page_but_hidden_without_js(client):
+    html = client.get("/").text
+    assert '<div id="intro" class="intro" hidden' in html  # app.js shows it on the first visit only
+    assert ">Начать</button>" in html and ">Пропустить</button>" in html
+    assert "js/app.js" in html
+    assert client.get("/static/js/app.js").status_code == 200
