@@ -188,6 +188,8 @@ button { font: inherit; cursor: pointer; }
 }
 .flash-error.toast { background: #fbe3e1; border: 2px solid var(--neg); }
 .flash-ok.toast { background: #e2f4e6; border: 2px solid var(--pos); }
+.toast.is-leaving { animation: toast-out .35s ease-in forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, -.75rem); } }
 .toast-close { border: 0; background: transparent; font-size: 1.2rem; line-height: 1; color: inherit; padding: 0 .2rem; }
 /* The whole game body is re-rendered after an action; without this Chrome's scroll
    anchoring picks a new anchor and the page jumps. */

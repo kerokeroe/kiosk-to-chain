@@ -92,6 +92,24 @@
     });
   }
 
+  // --- Toast: success messages and the day receipt leave by themselves ----------------
+  // Errors stay until closed: the player has to read what went wrong.
+  const TOAST_MS = 4000;
+  function autoDismiss(root) {
+    const toast = root.querySelector(".toast.flash-ok");
+    if (!toast) return;
+    let timer;
+    const leave = () => {
+      if (reducedMotion()) { toast.remove(); return; }
+      toast.classList.add("is-leaving");
+      toast.addEventListener("animationend", () => toast.remove(), { once: true });
+    };
+    const arm = () => { clearTimeout(timer); timer = setTimeout(leave, TOAST_MS); };
+    toast.addEventListener("mouseenter", () => clearTimeout(timer)); // reading it: hold
+    toast.addEventListener("mouseleave", arm);
+    arm();
+  }
+
   document.addEventListener("htmx:beforeSwap", (e) => {
     if (e.detail.target && e.detail.target.id === "game-body") before = snapshot(e.detail.target);
   });
@@ -99,6 +117,7 @@
     const body = document.getElementById("game-body");
     if (before && body) animateChanges(body, before);
     before = null;
+    if (body) autoDismiss(body);
   });
 
   // --- Keyboard: Space or -> closes the day -------------------------------------------
