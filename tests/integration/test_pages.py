@@ -19,8 +19,11 @@ def test_partials_render_and_filter(client):
 
 def test_next_stage_shows_progress_bars(client):
     html = client.get("/").text
-    assert html.count('role="progressbar"') == 2
-    assert 'aria-label="Выручка"' in html and 'aria-valuenow="33"' in html  # cash 5 000 of 15 000
+    # Kiosk -> shop is the visible goal; shop -> chain is rendered hidden for the Simulate replay.
+    visible, hidden = html.split('data-goal-from="kiosk"')[1].split('data-goal-from="shop"')
+    assert not visible.split(">")[0].rstrip().endswith("hidden") and visible.count('role="progressbar"') == 2
+    assert 'aria-label="Выручка"' in visible and 'aria-valuenow="33"' in visible  # cash 5 000 of 15 000
+    assert hidden.split(">")[0].rstrip().endswith("hidden")
 
 
 def test_onboarding_banner_guides_the_first_day_and_then_disappears(client):

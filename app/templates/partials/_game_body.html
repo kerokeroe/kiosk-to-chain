@@ -44,21 +44,25 @@
   <div class="stage {% if stage_index(stage) < stage_index(game.stage) %}done{% elif stage == game.stage %}current{% endif %}" data-stage-card="{{ stage.value }}">
     <div class="stage-name">{{ STAGE_LABELS[stage] }}</div>
     <div class="stage-unlocks">{{ STAGE_UNLOCKS[stage] }}</div>
-    {% if upgrade.goal and stage == upgrade.goal.next_stage %}
-    {% set g = upgrade.goal %}
-    <div class="goal" title="Переход происходит сам в конце дня, когда обе полосы заполнены. Стоимость перехода списывается из кассы как расход.">
-      {% for label, now, need in [("Выручка", upgrade.revenue, g.min_revenue), ("Касса", upgrade.cash, g.min_cash)] %}
+    {# Every goal is rendered in the card it leads to; only the current one is visible.
+       The others are there for the "Simulate" replay, which walks through the stages. #}
+    {% for from_stage, g in GOALS.items() if g.next_stage == stage %}
+    {% set active = upgrade.goal and upgrade.goal.next_stage == stage %}
+    <div class="goal" data-goal-from="{{ from_stage.value }}" data-need-revenue="{{ g.min_revenue }}" data-need-cash="{{ g.min_cash }}"
+         title="Переход происходит сам в конце дня, когда обе полосы заполнены. Стоимость перехода списывается из кассы как расход."
+         {%- if not active %} hidden{% endif %}>
+      {% for key, label, now, need in [("revenue", "Выручка", upgrade.revenue, g.min_revenue), ("cash", "Касса", upgrade.cash, g.min_cash)] %}
       {% set pct = [[(now / need * 100) if need else 100, 0]|max, 100]|min %}
       <div class="goal-row">
-        <div class="goal-label"><span>{{ label }}</span><span>{{ now|rub }} / {{ need|rub }}</span></div>
+        <div class="goal-label"><span>{{ label }}</span><span><span data-goal-now="{{ key }}">{{ now|rub }}</span> / {{ need|rub }}</span></div>
         <div class="bar" role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct|round|int }}">
-          <div class="bar-fill {{ 'bar-done' if now >= need }}" data-bar="{{ stage.value }}-{{ label }}" style="width: {{ '%.0f'|format(pct) }}%"></div>
+          <div class="bar-fill {{ 'bar-done' if now >= need }}" data-bar="{{ stage.value }}-{{ label }}" data-goal-bar="{{ key }}" style="width: {{ '%.0f'|format(pct) }}%"></div>
         </div>
       </div>
       {% endfor %}
       <div class="goal-cost">Стоимость перехода {{ g.upgrade_cost|rub }} ⓘ</div>
     </div>
-    {% endif %}
+    {% endfor %}
   </div>
   {% endfor %}
 </section>

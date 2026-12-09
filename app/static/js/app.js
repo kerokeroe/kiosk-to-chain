@@ -175,7 +175,30 @@
       const from = old.counts[n.dataset.key], to = Number(n.dataset.count);
       if (!(n.dataset.key in driven) && from !== undefined && from !== to) countUp(n, from, to, total);
     });
-    root.querySelectorAll("[data-bar]").forEach((n) => { n.style.transition = `width ${total}ms linear`; });
+    // Goal bars follow the frames: the goal of the stage the replay is in, filled to that day.
+    const goals = [...root.querySelectorAll("[data-goal-from]")];
+    const goalsFinal = goals.map((g) => ({
+      hidden: g.hidden,
+      now: [...g.querySelectorAll("[data-goal-now]")].map((n) => n.textContent),
+      bars: [...g.querySelectorAll("[data-goal-bar]")].map((n) => [n.style.width, n.className, n.parentElement.getAttribute("aria-valuenow")]),
+    }));
+    root.querySelectorAll("[data-bar]").forEach((n) => { n.style.transition = `width ${FRAME_MS}ms linear`; });
+    const showGoal = (stage, f) => {
+      goals.forEach((g) => {
+        g.hidden = g.dataset.goalFrom !== stage;
+        if (g.hidden) return;
+        // While a goal is open the game has one outlet, so its cash is the whole cash.
+        for (const key of ["revenue", "cash"]) {
+          const now = f[key], need = Number(g.dataset[key === "revenue" ? "needRevenue" : "needCash"]);
+          const pct = Math.max(0, Math.min(100, need ? (now / need) * 100 : 100));
+          g.querySelector(`[data-goal-now="${key}"]`).textContent = format(now, "rub");
+          const bar = g.querySelector(`[data-goal-bar="${key}"]`);
+          bar.style.width = `${pct.toFixed(0)}%`;
+          bar.classList.toggle("bar-done", now >= need);
+          bar.parentElement.setAttribute("aria-valuenow", String(Math.round(pct)));
+        }
+      });
+    };
 
     // Show the stage the run started from, and move it on the day the frame says.
     const cards = [...root.querySelectorAll("[data-stage-card]")];
@@ -188,6 +211,7 @@
     };
     let stageAt = stages.indexOf(old.stage);
     if (stageAt >= 0) showStage(stageAt);
+    if (stageAt >= 0) showGoal(stages[stageAt], { revenue: old.counts.revenue ?? 0, cash: old.counts.cash ?? 0 });
     const player = document.createElement("div");
     player.className = "sim-player";
     player.setAttribute("role", "status");
@@ -197,7 +221,8 @@
 
     let i = 0;
     const show = (f) => {
-      counter.textContent = `ДЕНЬ ${format(f.day, "day")} · ${i + 1}/${frames.length}`;
+      // Same number as the day pill: the day the game is on after closing f.day.
+      counter.textContent = `ДЕНЬ ${format(f.day + 1, "day")} · ${i + 1}/${frames.length}`;
       for (const [key, pick] of Object.entries(driven)) {
         const n = el(key);
         if (n) n.textContent = format(pick(f), n.dataset.format);
@@ -206,6 +231,7 @@
         showStage(++stageAt);
         celebrateStage(root, stages[stageAt]);
       }
+      showGoal(stages[stageAt], f);
     };
     const finish = () => {
       clearInterval(timer);
@@ -215,6 +241,15 @@
         if (n) n.textContent = format(Number(n.dataset.count), n.dataset.format);
       }
       root.querySelectorAll("[data-bar]").forEach((n) => { n.style.transition = ""; });
+      goals.forEach((g, k) => {
+        const saved = goalsFinal[k];
+        g.hidden = saved.hidden;
+        g.querySelectorAll("[data-goal-now]").forEach((n, j) => { n.textContent = saved.now[j]; });
+        g.querySelectorAll("[data-goal-bar]").forEach((n, j) => {
+          [n.style.width, n.className] = saved.bars[j];
+          n.parentElement.setAttribute("aria-valuenow", saved.bars[j][2]);
+        });
+      });
       cards.forEach((n, k) => { n.className = final.cards[k]; });
       if (pill) [pill.className, pill.textContent] = final.pill;
       pending.forEach((n) => n.classList.remove("is-pending"));
