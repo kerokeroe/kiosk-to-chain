@@ -166,7 +166,7 @@ button { font: inherit; cursor: pointer; }
 
 /* First-day onboarding */
 .onboarding { background: #fff4e0; border: 2px solid var(--accent); border-radius: var(--radius); padding: .6rem 1rem; margin-bottom: 1rem; }
-.onboarding ol { margin: .3rem 0 0; padding-left: 1.3rem; display: grid; gap: .15rem; }
+.onboarding ol { margin: .3rem 0 0; padding-left: 0; list-style: none; display: grid; gap: .15rem; }
 .onboarding li.active { font-weight: 700; color: var(--accent); }
 .onboarding li.done { text-decoration: line-through; color: var(--muted); }
 .highlight { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); animation: pulse 1.4s ease-in-out infinite; }
