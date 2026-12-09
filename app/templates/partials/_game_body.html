@@ -13,10 +13,18 @@
     <div class="stage-name">{{ STAGE_LABELS[stage] }}</div>
     <div class="stage-unlocks">{{ STAGE_UNLOCKS[stage] }}</div>
     {% if upgrade.goal and stage == upgrade.goal.next_stage %}
-    <div class="stage-next" title="Переход происходит сам в конце дня, когда оба условия выполнены. Стоимость списывается из кассы как расход.">
-      Условия ⓘ: выручка за всё время ≥ {{ upgrade.goal.min_revenue|rub }} (сейчас {{ upgrade.revenue|rub }}),
-      касса ≥ {{ upgrade.goal.min_cash|rub }} (сейчас {{ upgrade.cash|rub }}).
-      Стоимость перехода {{ upgrade.goal.upgrade_cost|rub }}.
+    {% set g = upgrade.goal %}
+    <div class="goal" title="Переход происходит сам в конце дня, когда обе полосы заполнены. Стоимость перехода списывается из кассы как расход.">
+      {% for label, now, need in [("Выручка", upgrade.revenue, g.min_revenue), ("Касса", upgrade.cash, g.min_cash)] %}
+      {% set pct = [[(now / need * 100) if need else 100, 0]|max, 100]|min %}
+      <div class="goal-row">
+        <div class="goal-label"><span>{{ label }}</span><span>{{ now|rub }} / {{ need|rub }}</span></div>
+        <div class="bar" role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct|round|int }}">
+          <div class="bar-fill {{ 'bar-done' if now >= need }}" style="width: {{ '%.0f'|format(pct) }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="goal-cost">Стоимость перехода {{ g.upgrade_cost|rub }} ⓘ</div>
     </div>
     {% endif %}
   </div>

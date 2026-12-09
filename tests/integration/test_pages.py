@@ -15,3 +15,9 @@ def test_partials_render_and_filter(client):
     assert "Вода" in client.get("/partials/stock?q=вод").text
     assert "Хлеб" not in client.get("/partials/stock?q=вод").text
     assert "✅" in client.get("/partials/reconciliation").text
+
+
+def test_next_stage_shows_progress_bars(client):
+    html = client.get("/").text
+    assert html.count('role="progressbar"') == 2
+    assert 'aria-label="Выручка"' in html and 'aria-valuenow="33"' in html  # cash 5 000 of 15 000
