@@ -62,7 +62,13 @@
     const ids = [...root.querySelectorAll(".feed [data-id]")].map((el) => Number(el.dataset.id));
     // Cascade items already on screen: after the morph they must not play their entrance again.
     const seen = new Set([...root.querySelectorAll(".cascade-item[id]")].map((el) => el.id));
-    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage, seen };
+    // FLIP "First": where each visible row stands before the swap.
+    const rects = new Map();
+    root.querySelectorAll(".cascade-item[id]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.bottom > 0 && r.top < window.innerHeight) rects.set(el.id, r);
+    });
+    return { counts, bars, lastEvent: ids.length ? Math.max(...ids) : 0, stage: root.dataset.stage, seen, rects };
   }
 
   // Motion tokens live in CSS (:root --dur-*); JS reads them so both stay in step.
@@ -70,6 +76,28 @@
     const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
     return Number.isFinite(v) ? v : fallback;
   };
+  // FLIP: rows that stayed but moved (a row added above, one filtered out) slide from their
+  // old place instead of jumping. Only transform is animated; a click finishes it at once.
+  const flips = new Set();
+  function flipRows(root, rects) {
+    if (!rects || !rects.size || reducedMotion()) return;
+    const ms = cssMs("--dur-normal", 280);
+    root.querySelectorAll(".cascade-item[id]").forEach((el) => {
+      const was = rects.get(el.id);
+      if (!was) return;
+      const now = el.getBoundingClientRect();
+      const dx = was.left - now.left, dy = was.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      const anim = el.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        { duration: ms, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      flips.add(anim);
+      anim.finished.then(() => flips.delete(anim), () => flips.delete(anim));
+    });
+  }
+  document.addEventListener("pointerdown", () => flips.forEach((a) => a.finish()), true);
+
   // ease-out quint: close to cubic-bezier(0.22, 1, 0.36, 1), the --ease-out curve.
   const easeOut = (t) => 1 - Math.pow(1 - t, 5);
 
@@ -338,6 +366,7 @@
       body.querySelectorAll(".cascade-item[id]").forEach((el) => {
         if (before.seen.has(el.id)) el.getAnimations().forEach((a) => a.finish());
       });
+      flipRows(body, before.rects);
       animateChanges(body, before);
       if (!reducedMotion()) {
         playScene(body);
