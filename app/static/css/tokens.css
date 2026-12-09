@@ -61,6 +61,7 @@
   /* The till receipt is printed paper on the dark screen. */
   --color-paper: var(--color-neutral-50);
   --color-paper-text: var(--color-neutral-900);
+  --color-paper-muted: var(--color-neutral-600);   /* small print on the receipt */
   --color-paper-plus: var(--color-success-800);
   --color-paper-minus: var(--color-danger-700);
 

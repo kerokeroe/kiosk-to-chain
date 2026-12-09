@@ -7,23 +7,30 @@
 
 {# Result of the last action: a toast pinned to the top of the viewport, visible without scrolling. #}
 {% if flash %}
-<div class="flash toast {{ 'flash-error' if flash_error else 'flash-ok' }}" role="{{ 'alert' if flash_error else 'status' }}">
+<div class="flash toast {{ 'flash-error' if flash_error else 'flash-ok' }}{{ ' toast-receipt' if receipt and not flash_error }}" role="{{ 'alert' if flash_error else 'status' }}">
   {% if receipt and not flash_error %}
+  {# A till receipt: paper with torn edges. The close button sits in the receipt's own header row. #}
   <div class="receipt" aria-label="Чек за день {{ receipt.day_number }}">
-    <div class="receipt-head">ЧЕК ЗА ДЕНЬ {{ "%03d"|format(receipt.day_number) }}</div>
+    <div class="receipt-head">
+      <span>ЧЕК ЗА ДЕНЬ {{ "%03d"|format(receipt.day_number) }}</span>
+      <button class="toast-close" type="button" aria-label="Закрыть чек" hx-on:click="this.closest('.toast').remove()">×</button>
+    </div>
     <dl>
       <dt>Покупателей</dt><dd>{{ receipt.customers }}</dd>
       <dt>Выручка</dt><dd>{{ receipt.revenue|signed_rub }}</dd>
       <dt>Закупки</dt><dd>{{ (-receipt.purchases)|signed_rub }}</dd>
       <dt>Расходы</dt><dd>{{ (-receipt.expenses)|signed_rub }}</dd>
-      <dt class="total">ИТОГО</dt><dd class="total {{ 'pos' if receipt.profit >= 0 else 'neg' }}">{{ receipt.profit|signed_rub }}</dd>
+      <dt class="total">Итог дня</dt><dd class="total {{ 'pos' if receipt.profit >= 0 else 'neg' }}">{{ receipt.profit|signed_rub }}</dd>
       <dt>В кассе</dt><dd>{{ kpis.store_cash|rub }}</dd>
     </dl>
+    {% if receipt.day_number == 1 and receipt.purchases > 0 %}
+    <p class="receipt-note">В закупках — стартовый товар для пустых полок. Он окупится в следующие дни, поэтому первый день обычно в минусе.</p>
+    {% endif %}
   </div>
   {% else %}
   <span>{% if flash_error %}<b>Ошибка.</b> {% endif %}{{ flash }}</span>
-  {% endif %}
   <button class="toast-close" type="button" aria-label="Закрыть" hx-on:click="this.parentElement.remove()">×</button>
+  {% endif %}
 </div>
 {% endif %}
 

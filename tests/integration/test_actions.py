@@ -111,9 +111,13 @@ def test_withdraw_more_than_cash_is_rejected_with_a_visible_message(client):
 def test_next_day_shows_the_day_result_as_a_receipt(client):
     client.post("/actions/buy", data={"target": "1:water", "qty": "20"})
     html = client.post("/actions/next-day").text
-    receipt = html.split('class="receipt"', 1)[1].split("</div>\n  </div>")[0]
-    assert "ЧЕК ЗА ДЕНЬ 001" in receipt and "ИТОГО" in receipt
+    assert 'class="flash toast flash-ok toast-receipt" role="status"' in html
+    receipt = html.split('class="receipt"', 1)[1].split('<section class="onboarding"')[0]
+    assert "ЧЕК ЗА ДЕНЬ 001" in receipt and "Итог дня" in receipt
     assert "Покупателей" in receipt and "В кассе" in receipt
+    assert 'aria-label="Закрыть чек"' in receipt  # the close button is inside the receipt
+    assert "стартовый товар" in receipt  # day 1 with a purchase explains the minus
+    assert "стартовый товар" not in client.post("/actions/next-day").text  # only on day 1
     # Other actions keep the one-line toast.
     assert 'class="receipt"' not in client.post("/actions/buy", data={"target": "1:water", "qty": "1"}).text
 

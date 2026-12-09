@@ -291,9 +291,31 @@
     toast.addEventListener("animationend", () => { if (toast.classList.contains("is-leaving")) toast.remove(); }, { once: true });
   }
   function armToast() {
+    placeReceipt();
     clearTimeout(toastTimer);
     if (okToast()) toastTimer = setTimeout(leaveToast, TOAST_MS);
   }
+  // The day receipt sits top right but never over the stage strip and its progress bars:
+  // just below them while they are on screen, pinned to the top once they scroll away.
+  // Phones (<= 640px) show it full width at the bottom (CSS), so nothing to place.
+  const RECEIPT_GAP = 12;
+  function placeReceipt() {
+    const receipt = document.querySelector(".toast-receipt");
+    if (!receipt) return;
+    if (window.matchMedia("(max-width: 640px)").matches) { receipt.style.removeProperty("--receipt-top"); return; }
+    const stages = document.querySelector(".stages");
+    const below = stages ? stages.getBoundingClientRect().bottom + RECEIPT_GAP : RECEIPT_GAP;
+    receipt.style.setProperty("--receipt-top", `${Math.max(RECEIPT_GAP, below)}px`);
+  }
+  let placing = false;
+  const placeSoon = () => {
+    if (placing) return;
+    placing = true;
+    requestAnimationFrame(() => { placing = false; placeReceipt(); });
+  };
+  window.addEventListener("scroll", placeSoon, { passive: true });
+  window.addEventListener("resize", placeSoon);
+
   document.addEventListener("mouseover", (e) => { if (e.target.closest && e.target.closest(".toast.flash-ok")) clearTimeout(toastTimer); });
   document.addEventListener("mouseout", (e) => { if (e.target.closest && e.target.closest(".toast.flash-ok")) armToast(); });
 

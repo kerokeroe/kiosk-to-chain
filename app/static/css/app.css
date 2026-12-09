@@ -181,12 +181,20 @@ kbd {
 
 /* ---- KPI display ------------------------------------------------------------------ */
 .kpis {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; margin-bottom: var(--gap);
-  background: var(--color-border); border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: var(--gap);
+  background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden;
 }
-.kpi { background: var(--color-bg); padding: .7rem .85rem; }
-.kpi-label { font: 600 .72rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
-.kpi-value { font: 600 1.35rem/1.3 var(--font-mono); color: var(--color-accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Each card is a size container: the figure shrinks to fit its card instead of running into the next one.
+   Label on top (may wrap to two lines), figure pinned to the bottom so figures line up across a row. */
+.kpi {
+  container-type: inline-size; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .25rem;
+  padding: .7rem .85rem; box-shadow: inset -1px -1px 0 var(--color-border);
+}
+.kpi-label { font: 600 .72rem/1.3 var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
+.kpi-value {
+  font: 600 clamp(.95rem, 12.5cqi, 1.35rem)/1.3 var(--font-mono); color: var(--color-accent);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
 .kpi-value.pos { color: var(--color-success); }
 .kpi-value.neg { color: var(--color-danger); }
 
@@ -391,14 +399,46 @@ input[type=checkbox]:active { transform: scale(.9); }
 }
 .toast.is-leaving { animation: toast-out var(--dur-normal) var(--ease-in) forwards; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, -.75rem); } }
-.toast:has(.receipt) { width: min(360px, calc(100vw - 1.5rem)); background: var(--color-paper); color: var(--color-paper-text); border: 0; }
-.receipt { font: .88rem var(--font-mono); font-variant-numeric: tabular-nums; width: 100%; }
-.receipt-head { text-align: center; font-weight: 600; padding-bottom: .35rem; border-bottom: 1px dashed currentColor; margin-bottom: .35rem; }
-.receipt dl { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; margin: 0; }
-.receipt dd { margin: 0; text-align: right; }
-.receipt .total { border-top: 1px dashed currentColor; padding-top: .3rem; margin-top: .2rem; font-weight: 600; }
+/* Day receipt: printed paper with torn edges, top right under the stage strip (app.js sets --receipt-top),
+   full width at the bottom on phones. It "prints" downwards; the shadow sits on the wrapper because
+   the paper's mask and clip-path would cut it off. */
+.toast.toast-receipt {
+  left: auto; right: 1rem; top: var(--receipt-top, .75rem); transform: none;
+  width: min(330px, calc(100vw - 1.5rem)); padding: 0; background: transparent; border: 0;
+  filter: drop-shadow(0 8px 16px var(--color-shade));
+}
+.receipt {
+  --tooth: 7px;
+  width: 100%; padding: calc(var(--tooth) + .55rem) 1rem calc(var(--tooth) + .65rem);
+  background: var(--color-paper); color: var(--color-paper-text);
+  font: .86rem/1.45 var(--font-mono); font-variant-numeric: tabular-nums;
+  mask:
+    conic-gradient(from 135deg at top, transparent, black 1deg 89deg, transparent 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
+  animation: receipt-print 400ms var(--ease-out) both;
+}
+@keyframes receipt-print { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+/* Header row: title and the close button share one grid row; dashed rules run edge to edge. */
+.receipt-head {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem;
+  margin: 0 -1rem .35rem; padding: 0 .5rem .3rem 1rem; border-bottom: 1px dashed currentColor; font-weight: 600;
+}
+.receipt .toast-close { color: var(--color-paper-text); }
+.receipt dl { display: grid; grid-template-columns: 1fr auto; margin: 0 -1rem; }
+.receipt dt { padding-left: 1rem; }
+.receipt dd { margin: 0; padding: 0 1rem 0 .75rem; text-align: right; }
+.receipt .total { border-top: 1px dashed var(--color-paper-text); padding-top: .3rem; margin-top: .25rem; font-weight: 600; }
 .receipt .pos { color: var(--color-paper-plus); }
 .receipt .neg { color: var(--color-paper-minus); }
+.receipt-note {
+  margin: .45rem -1rem 0; padding: .4rem 1rem 0; border-top: 1px dashed currentColor;
+  font: .72rem/1.4 var(--font-sans); color: var(--color-paper-muted);
+}
+.toast-receipt.is-leaving { animation: receipt-out var(--dur-normal) var(--ease-in) forwards; }
+@keyframes receipt-out { to { opacity: 0; transform: translateY(-.75rem); } }
+@media (max-width: 640px) {
+  .toast.toast-receipt { top: auto; bottom: 0; left: 0; right: 0; width: 100%; }
+}
 
 /* ---- "Simulate 30 days" replay ------------------------------------------------------ */
 .is-pending { display: none !important; }
