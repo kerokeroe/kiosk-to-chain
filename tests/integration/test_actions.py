@@ -19,7 +19,7 @@ def test_buy_then_next_day_updates_journal_and_screen(client):
     assert r.status_code == 200 and "flash-ok" in r.text and "склад 0 → 20" in r.text
 
     r = client.post("/actions/next-day")
-    assert "День 1 закрыт" in r.text and "День <b>2</b>" in r.text
+    assert "День 1 закрыт" in r.text and "ДЕНЬ <b>002</b>" in r.text
     assert 'class="event event-sales"' in r.text and "💰" in r.text  # feed: icon + colour by kind
     assert "✅" in r.text and "❌" not in r.text  # reconciliation still matches
 

@@ -1,9 +1,14 @@
 :root {
-  --bg: #f4f1ea;
-  --card: #fffdf8;
-  --ink: #2b2a27;
-  --muted: #7a756b;
-  --line: #e4ddd0;
+  --bg: #ECEDE8;
+  --card: #FBFBF8;
+  --ink: #23251F;
+  --muted: #6E7168;
+  --line: #DADCD3;
+  --display: #1C211C;
+  --digit: #FFB23F;
+  --digit-pos: #6BDB86;
+  --digit-neg: #FF7A6B;
+  --mono: "DejaVu Sans Mono", "Cascadia Mono", Consolas, Menlo, ui-monospace, monospace;
   --accent: #d9822b;
   --pos: #2f8f46;
   --neg: #c0392b;
@@ -42,28 +47,29 @@ button { font: inherit; cursor: pointer; }
 .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1rem; }
 .stage { padding: .6rem .8rem; border-radius: var(--radius); background: var(--card); border: 2px dashed var(--line); opacity: .7; }
 .stage.done { border-style: solid; opacity: .9; }
-.stage.current { border: 2px solid var(--accent); opacity: 1; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.stage.current { border: 2px solid var(--accent); opacity: 1; }
 .stage-name { font-weight: 700; }
 .stage-unlocks, .stage-next { font-size: .8rem; color: var(--muted); }
 @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
 
 /* KPIs */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; margin-bottom: 1rem; }
-.kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem; }
-.kpi-label { font-size: .8rem; color: var(--muted); }
-.kpi-value { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
-.kpi-cash { border-left: 4px solid var(--pos); }
-.kpi-pocket { border-left: 4px solid var(--chain); }
-.kpi-result { border-left: 4px solid var(--accent); }
+/* KPI board: the cash register display */
+.kpis { background: var(--display); border-radius: var(--radius); padding: .5rem; }
+.kpi { background: transparent; border: 1px solid #343B33; border-radius: 6px; padding: .55rem .75rem; }
+.kpi-label { font-size: .78rem; color: #A9AFA4; }
+.kpi-value { font: 700 1.3rem/1.3 var(--mono); color: var(--digit); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kpi-value.pos { color: var(--digit-pos); }
+.kpi-value.neg { color: var(--digit-neg); }
 [title] { cursor: help; }
 
 /* Scene */
 .scene { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-.outlet { border-radius: var(--radius); padding: .75rem; background: linear-gradient(#fff8e6, #fff); border: 2px solid var(--kiosk); }
-.outlet-shop { border-color: var(--shop); background: linear-gradient(#e9f4fd, #fff); }
-.outlet-chain { border-color: var(--chain); background: linear-gradient(#f1ecfb, #fff); }
+.outlet { border-radius: var(--radius); padding: .75rem; background: #FFF8E6; border: 2px solid var(--kiosk); }
+.outlet-shop { border-color: var(--shop); background: #EEF5FB; }
+.outlet-chain { border-color: var(--chain); background: #F3EFFA; }
 .outlet-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: .5rem; }
-.outlet-cash { color: var(--pos); }
+.outlet-cash { color: var(--pos); font-family: var(--mono); }
 .outlet-meta { font-size: .8rem; color: var(--muted); margin-top: .5rem; }
 .customers { font-size: 1.3rem; min-height: 1.6rem; margin: .25rem 0 .5rem; letter-spacing: .1rem; }
 .shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .5rem; }
@@ -83,7 +89,8 @@ button { font: inherit; cursor: pointer; }
 .table th, .table td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .table th { font-size: .8rem; color: var(--muted); font-weight: 600; }
 .table.compact th, .table.compact td { padding: .2rem .3rem; font-size: .85rem; }
-.num { text-align: right !important; white-space: nowrap; }
+.num { text-align: right !important; white-space: nowrap; font-family: var(--mono); font-size: .92em; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .pos { color: var(--pos); }
 .neg { color: var(--neg); }
 .muted { color: var(--muted); }
@@ -169,18 +176,18 @@ button { font: inherit; cursor: pointer; }
 .onboarding ol { margin: .3rem 0 0; padding-left: 0; list-style: none; display: grid; gap: .15rem; }
 .onboarding li.active { font-weight: 700; color: var(--accent); }
 .onboarding li.done { text-decoration: line-through; color: var(--muted); }
-.highlight { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(217, 130, 43, .35); } }
+.highlight { outline: 3px solid var(--accent); outline-offset: 3px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .highlight { animation: none; } }
 
 /* Action result toast (#1): pinned to the top, so it is visible wherever the form was. */
 .toast {
   position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 100;
   width: min(720px, calc(100vw - 1.5rem)); display: flex; gap: .75rem; align-items: flex-start;
-  justify-content: space-between; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); font-size: .95rem;
+  justify-content: space-between; font-size: .95rem;
 }
-.flash-error.toast { background: #fbe3e1; border: 1px solid var(--neg); }
-.flash-ok.toast { background: #e2f4e6; border: 1px solid var(--pos); }
+.flash-error.toast { background: #fbe3e1; border: 2px solid var(--neg); }
+.flash-ok.toast { background: #e2f4e6; border: 2px solid var(--pos); }
 .toast-close { border: 0; background: transparent; font-size: 1.2rem; line-height: 1; color: inherit; padding: 0 .2rem; }
 /* The whole game body is re-rendered after an action; without this Chrome's scroll
    anchoring picks a new anchor and the page jumps. */
@@ -193,3 +200,6 @@ body { overflow-anchor: none; }
 .rule-toggle.rule-off { border-color: var(--line); color: var(--muted); }
 .rule[open] .rule-form { margin-top: .4rem; }
 .onboarding-tip { font-size: .85rem; margin-top: .35rem; }
+
+/* Register digits elsewhere */
+.daybar .pill b, .goal-label span:last-child, .bar-row .v, .shelf-meta b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
